@@ -6,5 +6,5 @@
 # Changer de version : ces trois lignes + « moteur.version » de
 # sites/vevewiki/manifest.yml, un site à la fois (RESEAU.md).
 depot   = Leonessa2/charpente
-version = 1.0.0
-commit  = c93cb71d8966d7031d4cbe5e0f85d3cf307ba3d2
+version = 1.1.0
+commit  = 4b0b500cccb88e18752672b261728c432e8129bc
