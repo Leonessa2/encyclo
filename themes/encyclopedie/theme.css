@@ -133,7 +133,7 @@ header.site .deplie__b span{position:absolute;width:1px;height:1px;overflow:hidd
 .tiroir__tete{display:flex;align-items:center;gap:10px;min-height:64px;padding:0 10px 0 18px;border-bottom:1px solid var(--line);margin-bottom:10px}
 .tiroir__tete b{flex:1;display:flex;align-items:center;gap:9px;font-family:'Spectral',Georgia,serif;font-weight:600;font-size:22px;color:var(--text)}
 .tiroir__tete b::before{content:"";width:34px;height:34px;background:var(--logo) center/contain no-repeat}
-.tiroir__tete b em{font-style:normal;color:var(--or)}
+.tiroir__tete b em{font-style:normal;color:var(--sel-text)}
 .tiroir__fermer{width:var(--tap);height:var(--tap);border:0;border-radius:12px;background:none;color:var(--text);font-size:26px;line-height:1;cursor:pointer}
 .tiroir__fermer:hover{background:var(--hover)}
 .tiroir__groupe{margin:18px 22px 6px;font-size:12.5px;font-weight:800;color:var(--muted)}
@@ -161,7 +161,9 @@ header.site .logo{flex:0 0 38px;width:38px;height:38px;display:block;font-size:0
 header.site .marque__t{display:inline-flex;font-family:'Spectral',Georgia,serif;font-weight:600;font-size:23px;line-height:1;
   letter-spacing:-.1px;white-space:nowrap}
 /* inline-flex : l'espace entre « VeVe » et « Wiki » disparaît (VeVeWiki). */
-header.site .marque__t em{font-style:normal;color:var(--or)}
+/* « Wiki » : l'or LISIBLE (--sel-text, 5,3:1 sur blanc) ; --or (3,6:1) échouait
+   au contraste à 23 px sur téléphone (Lighthouse mobile, 28/11/2026). */
+header.site .marque__t em{font-style:normal;color:var(--sel-text)}
 
 header.site nav.main{display:contents}
 header.site .h-outils{display:flex;gap:2px;align-items:center;order:3}
