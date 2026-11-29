@@ -11,6 +11,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { SITE } from '../../moteur/lib/manifest.mjs';
 import { collection as collectionMoteur, canonDate } from '../../moteur/lib/editorial.mjs';
+import { lireRegles, agregerCatalogue } from './licences_catalogue.mjs';
 
 export * from '../../moteur/lib/editorial.mjs';
 
@@ -39,6 +40,27 @@ let _agg = null;
  *  Aucune valeur inventée : licence absente = null. */
 export async function licenceAgregats() {
   if (_agg) return _agg;
+  // ⭐ 29/11/2026 (lot SEO 4) : d'abord le CATALOGUE du jour, rattaché par les
+  //    règles de sites/<site>/licences.json (engine/lib/licences_catalogue.mjs).
+  //    Le fichier figé ci-dessous ne sert plus que de secours.
+  try {
+    const regles = lireRegles();
+    if (regles) {
+      const { getCatalogue, vuLe } = await import('../../engine/data/warehouse.mjs');
+      const jour = new Date().toISOString().slice(0, 10);
+      const vivant = agregerCatalogue(await getCatalogue(), regles, jour);
+      if (Object.keys(vivant).length) {
+        // Date de la donnée, pour la légende de la figure : celle de la
+        // publication du catalogue quand on la connaît, sinon le jour du build.
+        const vu = vuLe('catalogue');
+        const collecte = vu ? new Date(vu * 1000).toISOString().slice(0, 10) : jour;
+        for (const v of Object.values(vivant)) v.collecte = collecte;
+        _agg = vivant; return _agg;
+      }
+    }
+  } catch (e) {
+    console.warn(`[editorial] catalogue illisible pour les licences (${e.message}) : fichier figé.`);
+  }
   for (const rel of ['engine/data/licence_agregats.json',
                      `sites/${SITE}/editorial/_licence_agregats.json`]) {
     const p = join(ROOT, rel);

@@ -77,7 +77,10 @@ SURVEILLE = {
     'brands':   ['sites/{site}/editorial/brands.json'],
     # Les fiches d'entité affichent des chiffres calculés : elles changent
     # aussi quand les agrégats ou les figures changent.
-    'donnees':  ['engine/data/licence_agregats.json', 'engine/data/figures'],
+    'donnees':  ['engine/data/licence_agregats.json', 'engine/data/figures',
+                 # 29/11/2026 (lot SEO 4) : les fiches lisent le catalogue du
+                 # jour par ces règles, et leur gabarit a gagné des sections.
+                 'sites/{site}/licences.json', 'src/components/pages/EditorialEntry.astro'],
     # Le texte légal vit dans le code, pas dans le Sheet.
     # ⚠️ CORRIGÉ le 28/07 : seul `legal.mjs` était surveillé — le MOTEUR, pas les
     # TEXTES. Conséquence exacte : ajouter `moteur/legal/it.json` (des mentions

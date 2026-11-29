@@ -16,6 +16,12 @@ import { siteUrl } from './moteur/lib/manifest.mjs';
 //   static  (defaut) = tout est pre-genere, aucun serveur
 //   server           = les MEMES pages pre-generees + les routes qui declarent
 //                      `prerender = false` (comptes, donnees live)
+// 🏷 LOT SEO 2 (29/11/2026) : une page de thème du blog n'est qu'une liste de
+// titres (57 à 85 mots, mesuré le 28/11). Elle reste pour le lecteur, mais
+// n'entre dans Google (et le plan du site) qu'à partir de 20 articles. Le
+// moteur lit ce seuil (moteur/lib/blog.mjs, SEUIL_INDEX_TAG, 4 par défaut).
+process.env.TAG_MIN_INDEX ||= '20';
+
 const mode = process.env.RENDERING || 'static';
 
 // ⭐ `output` RESTE 'static' DANS LES DEUX MODES, ET C'EST VOLONTAIRE.

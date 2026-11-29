@@ -16,7 +16,7 @@
   "collections.items": "pièces",
   "cote.reserve": "Réservé aux abonnés",
   "desc.blogIndex": "Analyses et articles sur le marche VeVe, chacun appuye sur nos propres releves de prix.",
-  "desc.blogTag": "Articles a propos de {name} : analyse du marche VeVe appuyee sur les releves de prix.",
+  "desc.blogTag": "Articles sur le thème {name} : les guides de VeVe Wiki pour comprendre les drops, les raretés et les collections.",
   "desc.collection": "{name} : les collectibles VeVe de ce set, leur rareté et leur tirage. Plancher suivi pour les membres.",
   "desc.item": "{name}{series} : prix plancher {price}, {n} releves depuis {year}. Historique complet sur {brand}.",
   "desc.itemShort": "{name}{series} : rareté, tirage et suivi du plancher sur {brand}.",
@@ -125,6 +125,7 @@
   "search.placeholderWiki": "Chercher un terme, un sigle, une licence…",
   "signup.title": "Créer un compte",
   "sources.entrepot": "entrepôt on-chain (IMX + CollectChain)",
+  "sources.catalogue": "catalogue de VeVe",
   "sources.label": "Sources : ",
   "stats.catalogue": "Catalogue couvert",
   "stats.collections": "Sets",
@@ -182,5 +183,14 @@
   "wiki.seo.brands": "Marques VeVe : toutes les licences de VeVe",
   "wiki.seo.fiche": "{name} sur VeVe : objets et séries",
   "wiki.seo.ficheCourt": "{name} sur VeVe",
-  "wiki.seo.blog": "Guides VeVe : drops, rareté, sets et plus"
+  "wiki.seo.blog": "Guides VeVe : drops, rareté, sets et plus",
+  "fiche.detail": "{name} sur VeVe en détail",
+  "fiche.familles": "{comics} comics et {collectibles} collectibles",
+  "fiche.dernierDrop": "Dernier drop : {date}",
+  "fiche.raretes": "Collectibles par rareté :",
+  "fiche.annees": "Sorties par année :",
+  "fiche.seriesTitre": "Les séries {name} sur VeVe, des plus récentes aux plus anciennes",
+  "fiche.seriesAutres": "Et {n} séries plus anciennes.",
+  "fiche.comprendre": "Pour bien lire ces chiffres",
+  "fiche.toutes": "Toutes les licences VeVe"
 }

@@ -16,7 +16,7 @@
   "collections.items": "items",
   "cote.reserve": "Subscribers only",
   "desc.blogIndex": "Analysis and articles on the VeVe market, each one grounded in our own price readings.",
-  "desc.blogTag": "Articles about {name}: VeVe market analysis grounded in floor price readings.",
+  "desc.blogTag": "Articles on {name}: the VeVe Wiki guides that explain how VeVe drops, rarities and collections work.",
   "desc.collection": "{name}: the VeVe collectibles in this set, their rarity and mintage. Floor price tracked for members.",
   "desc.item": "{name}{series}: floor price {price}, {n} readings recorded since {year}. Full price history on {brand}.",
   "desc.itemShort": "{name}{series}: rarity, mintage and floor price tracking on {brand}.",
@@ -125,6 +125,7 @@
   "search.placeholderWiki": "Search a term, an acronym, a licence…",
   "signup.title": "Create an account",
   "sources.entrepot": "on-chain warehouse (IMX + CollectChain)",
+  "sources.catalogue": "VeVe catalogue",
   "sources.label": "Sources: ",
   "stats.catalogue": "Catalogue covered",
   "stats.collections": "Sets",
@@ -182,5 +183,14 @@
   "wiki.seo.brands": "VeVe Brands: Every Licence on VeVe",
   "wiki.seo.fiche": "{name} on VeVe: Collectibles & Series",
   "wiki.seo.ficheCourt": "{name} on VeVe",
-  "wiki.seo.blog": "VeVe Guides: Drops, Rarity, Sets and More"
+  "wiki.seo.blog": "VeVe Guides: Drops, Rarity, Sets and More",
+  "fiche.detail": "{name} on VeVe in detail",
+  "fiche.familles": "{comics} comics and {collectibles} collectibles",
+  "fiche.dernierDrop": "Latest drop: {date}",
+  "fiche.raretes": "Collectibles by rarity:",
+  "fiche.annees": "Releases per year:",
+  "fiche.seriesTitre": "{name} series on VeVe, newest first",
+  "fiche.seriesAutres": "And {n} older series.",
+  "fiche.comprendre": "Reading these numbers",
+  "fiche.toutes": "All VeVe licences"
 }

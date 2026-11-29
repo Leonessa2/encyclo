@@ -17,7 +17,9 @@
 // =============================================================================
 import Base from '../../layouts/Base.astro';
 import { sectionMeta, languesDeSection } from '../../../moteur/lib/editorial_pages.mjs';
-import { cheminFiche, collecteEntrepot } from '../../../engine/lib/editorial_entries.mjs';
+import { cheminFiche, collecteEntrepot, fichesDe } from '../../../engine/lib/editorial_entries.mjs';
+import { translationPaths, postBySlug } from '../../../moteur/lib/blog.mjs';
+import { RARETE } from '../../../engine/lib/visuels_wiki.mjs';
 import { figureHTML } from '../../../engine/lib/figures.mjs';
 import { manifest } from '../../../moteur/lib/manifest.mjs';
 import { breadcrumbLd, jsonld, pageAProposLd, clen } from '../../../moteur/lib/seo.mjs';
@@ -69,13 +71,16 @@ const descCoupee = nu(descriptionMarquee).slice(0, 158);
 
 // La figure SITUE la licence : elle-même au milieu de celles de poids voisin.
 // Chaque fiche a donc son propre graphique, téléchargeable comme les autres.
-const collecte = collecteEntrepot();
+// Lot SEO 4 : chiffres du catalogue du jour -> sa date et sa source ; à
+// défaut (fichier figé), l'ancienne légende de l'entrepôt.
+const collecte = a?.collecte || collecteEntrepot();
+const sourceFigure = a?.collecte ? t(lang, 'sources.catalogue') : t(lang, 'sources.entrepot');
 const figure = (voisinesPoids.length >= 2 && collecte) ? figureHTML({
   id: `${fiche.section}-${fiche.slug}`,
   type: 'barres',
   titre: t(lang, 'fiche.figureTitre', { name: fiche.titre }),
   note: t(lang, 'fiche.figureNote'),
-  source: t(lang, 'sources.entrepot'),
+  source: sourceFigure,
   collecte,
   donnees: voisinesPoids.map((v) => ({ label: v.titre, valeur: v.items })),
 }, { lang, marque: m.site.brand, domaine: m.site.domain, palette: m.identity?.palette || {} }) : '';
@@ -83,6 +88,35 @@ const figure = (voisinesPoids.length >= 2 && collecte) ? figureHTML({
 // Les visuels de la licence (engine/lib/visuels_wiki.mjs) : une bannière dès
 // deux pièces, et la grille des pièces phares. Rien si la licence n'en a pas.
 const visuels = fiche.section === 'brands' ? piecesDe(String(r.licence || '').trim(), 5) : [];
+
+// ═══ LOT SEO 4 (29/11/2026) : le détail de la licence, depuis le catalogue ═══
+// Tout vient de `fiche.agg` (engine/lib/licences_catalogue.mjs) : rien n'est
+// saisi à la main. Une liste vide ne rend rien (vieux fichier figé = pas de
+// détail, la page reste celle d'avant).
+const SERIES_MAX = 30;
+const dp = lang === 'fr' ? ' : ' : ': ';
+const series = Array.isArray(a?.series) ? a.series : [];
+const raretes = a?.raretes ? Object.keys(RARETE).filter((k) => a.raretes[k]).map((k) => ({ nom: RARETE[k], n: a.raretes[k] })) : [];
+const annees = a?.annees ? Object.entries(a.annees).sort(([x], [y]) => x.localeCompare(y)) : [];
+// ═══ LOT SEO 3 (29/11/2026) : maillage ═══
+// « Pour bien lire ces chiffres » : les guides qui expliquent les mots de la
+// fiche (prix plancher, raretés, numéro de mint, familles d'objets, comics).
+const GUIDES = ['floor-price', 'raretes', 'mint-number', 'familles-objets', ...(a?.n_comics ? ['comics-numeriques'] : [])];
+const guides = [];
+if (fiche.section === 'brands') {
+  for (const cle of GUIDES) {
+    const tp = await translationPaths(cle);
+    if (!tp[lang]) continue;
+    const post = await postBySlug(lang, tp[lang].split('/').filter(Boolean).pop());
+    if (post) guides.push({ url: localize(lang, tp[lang]), titre: post.data.title });
+  }
+}
+// « Toutes les marques » : chaque fiche relie toutes les autres (avant le
+// 29/11, Avatar n'était liée que depuis 2 pages).
+const autres = fiche.section === 'brands'
+  ? (await fichesDe(fiche.section, lang)).filter((f) => f.slug !== fiche.slug)
+    .sort((x, y) => x.titre.localeCompare(y.titre))
+  : [];
 
 const crumbs = [
   { name: t(lang, 'home.crumb'), url: localize(lang, '/') },
@@ -154,6 +188,32 @@ const ld = [
 
     {figure && <Fragment set:html={figure} />}
 
+    {(raretes.length > 0 || annees.length > 0) && (
+      <section>
+        <h2>{t(lang, 'fiche.detail', { name: fiche.titre })}</h2>
+        <ul class="reperes">
+          {a.n_comics > 0 && a.n_collectibles > 0 && (
+            <li>{t(lang, 'fiche.familles', { comics: nombre(a.n_comics), collectibles: nombre(a.n_collectibles) })}</li>
+          )}
+          {a.last_drop && a.last_drop !== a.first_drop && <li>{t(lang, 'fiche.dernierDrop', { date: a.last_drop })}</li>}
+          {raretes.length > 0 && <li>{t(lang, 'fiche.raretes')} {raretes.map((x) => `${x.nom}${dp}${nombre(x.n)}`).join(' · ')}</li>}
+          {annees.length > 1 && <li>{t(lang, 'fiche.annees')} {annees.map(([an, n]) => `${an}${dp}${nombre(n)}`).join(' · ')}</li>}
+        </ul>
+      </section>
+    )}
+
+    {series.length > 0 && (
+      <section>
+        <h2>{t(lang, 'fiche.seriesTitre', { name: fiche.titre })}</h2>
+        <ul class="latest">
+          {series.slice(0, SERIES_MAX).map((s) => (
+            <li><span class="muted">{s.date}</span> {s.nom} <span class="muted">({nombre(s.n)})</span></li>
+          ))}
+        </ul>
+        {series.length > SERIES_MAX && <p class="muted">{t(lang, 'fiche.seriesAutres', { n: nombre(series.length - SERIES_MAX) })}</p>}
+      </section>
+    )}
+
     {fiche.jalons.length > 0 && (
       <section>
         <h2>{t(lang, 'fiche.jalons')}</h2>
@@ -181,6 +241,24 @@ const ld = [
           )}
         </p>
       </section>
+    )}
+
+    {guides.length > 0 && (
+      <section>
+        <h2>{t(lang, 'fiche.comprendre')}</h2>
+        <ul class="latest">
+          {guides.map((g) => <li><a href={g.url}>{g.titre}</a></li>)}
+        </ul>
+      </section>
+    )}
+
+    {autres.length > 0 && (
+      <nav aria-label={t(lang, 'fiche.toutes')}>
+        <h2>{t(lang, 'fiche.toutes')}</h2>
+        <p class="voisines" style="justify-content:flex-start;gap:8px 18px;font-weight:500">
+          {autres.map((f) => <a href={localize(lang, cheminFiche(f.section, f.slug))}>{f.titre}</a>)}
+        </p>
+      </nav>
     )}
 
     <p><a href={localize(lang, meta.path)}>{t(lang, 'fiche.retour')}</a></p>
