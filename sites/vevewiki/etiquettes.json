@@ -1,5 +1,5 @@
 {
-  "_lisez_moi": "Dépôt : Leonessa2/encyclo — fichier : sites/vevewiki/etiquettes.json (29/11/2026). Le nom affiché de chaque thème du blog (colonne mots_cles du Sheet), par langue. L'adresse /blog/tag/<thème>/ ne change pas. Un thème absent d'ici garde son nom brut.",
+  "_lisez_moi": "Dépôt : Leonessa2/encyclo — fichier : sites/vevewiki/etiquettes.json (29/11/2026 ; lu par nomEtiquette dans engine/lib/extensions.mjs, moteur 1.2.0). Le nom affiché de chaque thème du blog (colonne mots_cles du Sheet), par langue. L'adresse /blog/tag/<thème>/ ne change pas. Un thème absent d'ici garde son nom brut.",
   "bases":           { "en": "Basics",     "fr": "Bases",           "es": "Conceptos básicos", "it": "Basi",          "de": "Grundlagen" },
   "collection":      { "en": "Collecting", "fr": "Collection",      "es": "Coleccionismo",     "it": "Collezionismo", "de": "Sammeln" },
   "fonctionnalites": { "en": "Features",   "fr": "Fonctionnalités", "es": "Funciones",         "it": "Funzionalità",  "de": "Funktionen" },

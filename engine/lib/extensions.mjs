@@ -26,6 +26,20 @@ export async function fichesCitees(ids) {
   return ids.map((u) => parId.get(u)).filter(Boolean);
 }
 
+// Le nom affiché d'un thème du blog, par langue (moteur 1.2.0). Les noms
+// sont dans sites/<site>/etiquettes.json ; un thème absent garde son mot-clé.
+// ⚠️ process.cwd(), jamais import.meta.url (même raison que plus bas).
+import { readFileSync, existsSync } from 'node:fs';
+let _etiquettes = null;
+export function nomEtiquette(tag, lang) {
+  if (_etiquettes === null) {
+    const f = join(process.env.PROJECT_ROOT || process.cwd(), 'sites', SITE, 'etiquettes.json');
+    _etiquettes = existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : {};
+  }
+  const e = _etiquettes[tag];
+  return (e && e[lang]) || null;
+}
+
 // L'illustration des pages d'erreur (404, 500) : { src, width, height, cle }.
 // Lot 7 (27/11/2026) : plus d'illustration Floora (mascotte de veveprice) sur
 // les pages 404 et 500 ; le moteur rend alors ces pages sans image.
