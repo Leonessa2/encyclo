@@ -10,7 +10,7 @@
     "it",
     "de"
   ],
-  "pulled_at": "2026-11-29T04:17:21Z",
+  "pulled_at": "2026-11-30T04:17:22Z",
   "count": 44,
   "records": [
     {
@@ -661,11 +661,11 @@
     {
       "licence": "star-trek",
       "nom_affiche": "Star Trek",
-      "note_editoriale_en": "The Star Trek universe, VeVe's most recent licence.",
-      "note_editoriale_fr": "L'univers Star Trek, la licence la plus récente de VeVe.",
-      "note_editoriale_es": "El universo Star Trek, la licencia más reciente de VeVe.",
-      "note_editoriale_it": "L'universo Star Trek, la licenza più recente di VeVe.",
-      "note_editoriale_de": "Das Star-Trek-Universum, die jüngste Lizenz auf VeVe.",
+      "note_editoriale_en": "The Star Trek universe on VeVe.",
+      "note_editoriale_fr": "L'univers Star Trek sur VeVe.",
+      "note_editoriale_es": "El universo Star Trek en VeVe.",
+      "note_editoriale_it": "L'universo Star Trek su VeVe.",
+      "note_editoriale_de": "Das Star-Trek-Universum auf VeVe.",
       "a_la_une": "FAUX",
       "slug_dossier": "marque-star-trek",
       "premier_drop_auto": "2026-07-02",
