@@ -22,6 +22,7 @@ import { ancreJalon, ancreTerme, fichesDe, cheminFiche } from '../../../engine/l
 import { searchEnabled } from '../../../engine/lib/features.mjs';
 import { pieces, piece, piecesDe, srcsetPiece, MUR_ACCUEIL, PIECE_DU_JOUR } from '../../../engine/lib/visuels_wiki.mjs';
 import raretes from '../../../engine/data/figures/catalogue-raretes.json';
+import { seriesWiki, cheminSerie, CHEMIN_INDEX_SERIES } from '../../../engine/lib/series_wiki.mjs';
 
 const { lang } = Astro.props;
 const m = manifest();
@@ -167,6 +168,17 @@ const ldOrganisation = {
 const libellesType = {};
 for (const s of sections) libellesType[s] = nu(sectionMeta(s, lang).title);
 if (blogEnabled()) libellesType.blog = nu(t(lang, 'blog.title'));
+// Pages par série (01/12/2026) : l'accueil les relie. Les 4 séries de comics
+// les plus longues et les 2 collections les plus récentes ; rien si le
+// catalogue est muet ce jour.
+const toutesSeries = await seriesWiki();
+const nomsLicences = new Map((await fichesDe('brands', 'en')).map((f) => [f.slug, f.titre]));
+const seriesAccueil = [
+  ...toutesSeries.filter((x) => x.type === 'comic').sort((a, b) => (b.nNumeros - a.nNumeros) || a.nom.localeCompare(b.nom)).slice(0, 4),
+  ...toutesSeries.filter((x) => x.type !== 'comic').sort((a, b) => b.d1.localeCompare(a.d1) || a.nom.localeCompare(b.nom)).slice(0, 2),
+];
+const anSerie = (x) => (x.d0.slice(0, 4) === x.d1.slice(0, 4) ? x.d0.slice(0, 4) : `${x.d0.slice(0, 4)} – ${x.d1.slice(0, 4)}`);
+
 ---
 <Base lang={lang} path="/" title={null} ld={[ldOrganisation]}>
 
@@ -261,6 +273,21 @@ if (blogEnabled()) libellesType.blog = nu(t(lang, 'blog.title'));
             <li><a class="acc-tuile" href={l.href}>
               <img src={l.visuel.image} alt={l.visuel.nom} width="660" height="870" loading="lazy" decoding="async" />
               <span><b>{l.nom}</b><small>{t(lang, 'wiki.objects', { n: l.n })}</small></span>
+            </a></li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {seriesAccueil.length > 0 && (
+      <section class="acc-g12" aria-labelledby="acc-series">
+        <div class="acc-tete" style="margin-top:12px"><h2 id="acc-series">{t(lang, 'serie.index.titre')}</h2><a href={localize(lang, CHEMIN_INDEX_SERIES)}>{t(lang, 'serie.acc.tout', { n: nombre(toutesSeries.length) })}</a></div>
+        <ul class="acc-recents">
+          {seriesAccueil.map((x) => (
+            <li><a class="acc-carte" href={localize(lang, cheminSerie(x.slug))}>
+              <time datetime={x.d0}>{anSerie(x)}</time>
+              <b>{x.nom}</b>
+              <span>{t(lang, x.type === 'comic' ? 'serie.acc.comic' : 'serie.acc.coll', { licence: nomsLicences.get(x.licence) || x.licence })} · {nombre(x.type === 'comic' ? x.nNumeros : x.nObjets)} {t(lang, x.type === 'comic' ? 'serie.c.numeros' : 'serie.c.objets')}</span>
             </a></li>
           ))}
         </ul>

@@ -263,5 +263,8 @@
   "serie.index.marque": "{licence}: {n} Serien",
   "serie.histoire.voir": "Siehe auch die {n} VeVe-Serien im Wiki.",
   "serie.marque.voir": "Serien mit eigener Seite:",
-  "serie.source": "Zahlen aus dem VeVe-Katalog, erhoben am {date}. Keine Preise auf dieser Seite."
+  "serie.source": "Zahlen aus dem VeVe-Katalog, erhoben am {date}. Keine Preise auf dieser Seite.",
+  "serie.acc.tout": "Alle {n} Serien",
+  "serie.acc.comic": "Comicserie · {licence}",
+  "serie.acc.coll": "Sammelreihe · {licence}"
 }
