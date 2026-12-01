@@ -17,7 +17,7 @@ import { sectionMeta, languesDeSection } from '../../../moteur/lib/editorial_pag
 import { t, nu, localize, numberLocale } from '../../../moteur/lib/i18n.mjs';
 import { fichesDe, cheminFiche, ancreJalon, ancreTerme, ancresAnnuaire } from '../../../engine/lib/editorial_entries.mjs';
 import { siteUrl } from '../../../moteur/lib/manifest.mjs';
-import { definedTermSetLd, chronologieLd, itemListLd, clen } from '../../../moteur/lib/seo.mjs';
+import { definedTermSetLd, itemListLd, clen } from '../../../moteur/lib/seo.mjs';
 import { piecesDe, piecesBanniere, srcsetPiece } from '../../../engine/lib/visuels_wiki.mjs';
 
 const { lang, section } = Astro.props;
@@ -151,10 +151,13 @@ const ldSection = (() => {
       })),
     })];
   }
+  // 01/12/2026 (décision du relecteur) : plus de `Event` pour les jalons.
+  // Google exige un lieu (`location`) pour un Event ; nos dates n'en ont pas
+  // et ne seront jamais éligibles (205 éléments non valides dans Search
+  // Console). Une simple ItemList : position, nom, ancre dans la page.
   if (section === 'history') {
-    return [chronologieLd(items.map((r) => ({
-      name: r.titre, date: r.date, description: r.description || r.quoi,
-      url: `${urlPage}#${ancre(r)}`,
+    return [itemListLd(items.map((r) => ({
+      name: r.titre, url: `${urlPage}#${ancre(r)}`,
     })), urlPage)];
   }
   if (section === 'annuaire') {

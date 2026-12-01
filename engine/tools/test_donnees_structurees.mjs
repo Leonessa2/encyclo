@@ -100,11 +100,16 @@ console.log('\n5. Les gabarits sont vraiment BRANCHES dessus');
     'sans `ld={ldSection}`, le calcul se fait et le resultat n\'est jamais emis');
   for (const [section, fabrique] of [
     ['glossary', 'definedTermSetLd'], ['acronyms', 'definedTermSetLd'],
-    ['history', 'chronologieLd'], ['annuaire', 'itemListLd'],
+    ['history', 'itemListLd'], ['annuaire', 'itemListLd'],
   ]) {
     const bloc = new RegExp(`section === '${section}'[\\s\\S]{0,900}?${fabrique}\\(`);
     dit(bloc.test(ED), `« ${section} » est declare avec ${fabrique}`);
   }
+  // 01/12/2026 : la page Histoire ne déclare plus d'Event (Google exige un
+  // lieu ; 205 éléments non valides dans Search Console).
+  dit(!/chronologieLd\(/.test(ED) && !/'Event'/.test(ED),
+    'la page Histoire ne déclare pas d\'Event',
+    'un Event sans lieu est refusé par Google');
   const EN = readFileSync(F('../../src/components/pages/EditorialEntry.astro'), 'utf8');
   dit(/const ld = \[\s*\n?\s*pageAProposLd\(/.test(EN),
     'EditorialEntry.astro declare l\'entite dont la fiche parle',
