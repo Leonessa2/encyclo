@@ -656,7 +656,7 @@ h2.acc-k{margin:0}
 .acc-tuile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%;transition:transform .35s}
 .acc-tuile:hover img{transform:scale(1.05)}
 .acc-tuile::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(19,21,43,0) 35%,rgba(19,21,43,.92) 100%)}
-.acc-tuile span{position:absolute;left:12px;right:12px;bottom:10px;z-index:1}
+.acc-tuile>span{position:absolute;left:12px;right:12px;bottom:10px;z-index:1}
 .acc-tuile b{display:block;font-family:var(--font-heading);font-weight:700;font-size:18px;line-height:1.1}
 .acc-tuile small{font-size:12.5px;font-weight:600;color:#d7daec}
 .acc-tuile:hover{text-decoration:none}
