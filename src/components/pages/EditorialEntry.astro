@@ -152,7 +152,7 @@ const ld = [
       <div class="fiche-banniere" role="img" aria-label={t(lang, 'wiki.visuals')}>
         {/* La bannière est l'image principale de la fiche (LCP) : la première
             pièce est chargée en priorité (Lighthouse mobile, 28/11/2026). */}
-        {visuels.map((p, i) => <img src={p.image} alt="" width="660" height="870" decoding="async" fetchpriority={i === 0 ? 'high' : undefined} loading={i >= 2 ? 'lazy' : undefined} />)}
+        {visuels.map((p, i) => <img src={p.image} alt={p.nom} width="660" height="870" decoding="async" fetchpriority={i === 0 ? 'high' : undefined} loading={i >= 2 ? 'lazy' : undefined} />)}
       </div>
     )}
 

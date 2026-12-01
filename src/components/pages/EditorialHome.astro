@@ -176,7 +176,7 @@ if (blogEnabled()) libellesType.blog = nu(t(lang, 'blog.title'));
         {/* Quatre tuiles visibles sur téléphone : elles seules sont chargées
             d'emblée ; les huit autres attendent (le mur complet n'apparaît
             qu'à partir de 700 px). Vignette de 132 px quand elle suffit. */}
-        {mur.map((p, i) => <img src={p.image} srcset={srcsetPiece(p.image) || undefined} sizes="(min-width: 700px) 150px, 22vw" alt="" width="660" height="870" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />)}
+        {mur.map((p, i) => <img src={p.image} srcset={srcsetPiece(p.image) || undefined} sizes="(min-width: 700px) 150px, 22vw" alt={p.nom} width="660" height="870" loading={i < 4 ? 'eager' : 'lazy'} decoding="async" />)}
       </div>
     )}
     <p class="acc-bienvenue">{t(lang, 'wiki.welcome')}</p>
@@ -236,7 +236,7 @@ if (blogEnabled()) libellesType.blog = nu(t(lang, 'blog.title'));
         <ul class="acc-faits">
           {faits.map((f) => (
             <li>
-              {f.visuel && <img src={f.visuel.image} srcset={srcsetPiece(f.visuel.image) || undefined} sizes="46px" alt="" width="660" height="870" loading="lazy" decoding="async" />}
+              {f.visuel && <img src={f.visuel.image} srcset={srcsetPiece(f.visuel.image) || undefined} sizes="46px" alt={f.visuel.nom} width="660" height="870" loading="lazy" decoding="async" />}
               <a href={f.href} style="color:inherit">{f.texte}</a>
             </li>
           ))}
@@ -259,7 +259,7 @@ if (blogEnabled()) libellesType.blog = nu(t(lang, 'blog.title'));
         <ul class="acc-licences">
           {licences.map((l) => (
             <li><a class="acc-tuile" href={l.href}>
-              <img src={l.visuel.image} alt="" width="660" height="870" loading="lazy" decoding="async" />
+              <img src={l.visuel.image} alt={l.visuel.nom} width="660" height="870" loading="lazy" decoding="async" />
               <span><b>{l.nom}</b><small>{t(lang, 'wiki.objects', { n: l.n })}</small></span>
             </a></li>
           ))}

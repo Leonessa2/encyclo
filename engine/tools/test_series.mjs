@@ -8,6 +8,7 @@
 //     texte commun entre chaque paire de pages (blocs de 5 mots, indice de
 //     Jaccard), sur la page entière ET sur la seule prose (sans la liste des
 //     numéros / objets). Échec si une paire atteint 90 % sur la page entière.
+//  6. (01/12/2026, Bing) toutes les images du site ont un alt non vide.
 //  5. les adresses gelées de sites/vevewiki/series.json : une adresse gelée
 //     absente est SIGNALÉE (avertissement), jamais un échec — une série peut
 //     être renommée par VeVe, la construction ne doit pas tomber pour ça.
@@ -108,6 +109,24 @@ const nonGelees = en.filter((s) => !gel.includes(s));
 if (absentes.length) console.log(`::warning title=Séries gelées absentes::${absentes.length} adresse(s) gelée(s) sans page ce jour : ${absentes.slice(0, 8).join(', ')}`);
 if (nonGelees.length) console.log(`::warning title=Séries à geler::${nonGelees.length} série(s) nouvelle(s) à geler dans series.json : ${nonGelees.slice(0, 8).join(', ')}`);
 console.log(`  ·  ${gel.length} adresse(s) gelée(s), ${absentes.length} absente(s), ${nonGelees.length} pas encore gelée(s)`);
+
+console.log('\n6. Toutes les images du site ont un texte alternatif (Bing, 01/12/2026)');
+{
+  const vides = [];
+  const parcourir = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name);
+      if (e.isDirectory()) parcourir(p);
+      else if (e.name.endsWith('.html')) {
+        for (const img of readFileSync(p, 'utf8').match(/<img\b[^>]*>/g) || []) {
+          if (!/\balt="[^"]+"/.test(img)) vides.push(p.slice(DIST.length));
+        }
+      }
+    }
+  };
+  parcourir(DIST);
+  dit(vides.length === 0, 'aucune <img> sans alt ni avec alt vide', `${vides.length} : ${[...new Set(vides)].slice(0, 5).join(', ')}`);
+}
 
 console.log(`\n${ko === 0 ? '✅ séries : tout est vert' : `❌ ${ko} contrôle(s) en échec`} (${ok + ko} contrôles)\n`);
 process.exit(ko === 0 ? 0 : 1);

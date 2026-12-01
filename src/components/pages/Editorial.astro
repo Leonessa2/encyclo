@@ -225,7 +225,7 @@ const eventail = piecesBanniere(section);
     <p class="sec-compte">{t(lang, `wiki.count.${section}`, { n: nombre(items.length) })}</p>
     {eventail.length > 0 && (
       <span class="sec-eventail" aria-hidden="true">
-        {eventail.map((p) => <img src={p.image} srcset={srcsetPiece(p.image) || undefined} sizes="118px" alt="" width="118" height="156" loading="lazy" decoding="async" />)}
+        {eventail.map((p) => <img src={p.image} srcset={srcsetPiece(p.image) || undefined} sizes="118px" alt={p.nom} width="118" height="156" loading="lazy" decoding="async" />)}
       </span>
     )}
   </header>
@@ -377,7 +377,7 @@ const eventail = piecesBanniere(section);
         return (
           <div class="item marque">
             {v
-              ? <img class="marque__img" src={v.image} srcset={srcsetPiece(v.image) || undefined} sizes="78px" alt="" width="660" height="870" loading="lazy" decoding="async" />
+              ? <img class="marque__img" src={v.image} srcset={srcsetPiece(v.image) || undefined} sizes="78px" alt={v.nom} width="660" height="870" loading="lazy" decoding="async" />
               : <span class="marque__img marque__init" aria-hidden="true">{initiales(r.nom_affiche || r.licence)}</span>}
             <div class="marque__corps">
               <div class="n">{href ? <a href={href}>{r.nom_affiche || r.licence}</a> : (r.nom_affiche || r.licence)}</div>
