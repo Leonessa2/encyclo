@@ -88,7 +88,14 @@ function pagesDe(lang) {
   const chemins = ['/', '/glossary/', '/brands/', '/history/', '/blog/'];
   const blog = join(DIST, ...pre.split('/').filter(Boolean), 'blog');
   if (existsSync(blog)) {
-    const art = readdirSync(blog, { withFileTypes: true }).find((d) => d.isDirectory() && d.name !== 'tag');
+    // Un vrai article, pas un fichier de renvoi d'Astro (redirects de
+    // astro.config.mjs, ex. les anciennes adresses du 01/12/2026).
+    const estRenvoi = (nom) => {
+      const f = join(blog, nom, 'index.html');
+      return existsSync(f) && /http-equiv="refresh"/i.test(readFileSync(f, 'utf8').slice(0, 600));
+    };
+    const art = readdirSync(blog, { withFileTypes: true })
+      .find((d) => d.isDirectory() && d.name !== 'tag' && !estRenvoi(d.name));
     if (art) chemins.push(`/blog/${art.name}/`);
   }
   return chemins.map((c) => ({ url: pre + c, f: join(DIST, ...(pre + c).split('/').filter(Boolean), 'index.html') }))
