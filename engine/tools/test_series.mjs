@@ -1,0 +1,113 @@
+// Dépôt : Leonessa2/encyclo — fichier : engine/tools/test_series.mjs   (01/12/2026)
+//
+// Banc des PAGES PAR SÉRIE, sur le site construit (dist/). Il vérifie :
+//  1. chaque page de série atteint le seuil (≥ 10 numéros / ≥ 8 objets) ;
+//  2. aucune page de série ne parle d'argent ni ne renvoie vers veveprice ;
+//  3. les mêmes séries existent dans les 5 langues du site ;
+//  4. DEUX PAGES NE SE RESSEMBLENT PAS (demande du relecteur, 01/12) : part de
+//     texte commun entre chaque paire de pages (blocs de 5 mots, indice de
+//     Jaccard), sur la page entière ET sur la seule prose (sans la liste des
+//     numéros / objets). Échec si une paire atteint 90 % sur la page entière.
+//  5. les adresses gelées de sites/vevewiki/series.json : une adresse gelée
+//     absente est SIGNALÉE (avertissement), jamais un échec — une série peut
+//     être renommée par VeVe, la construction ne doit pas tomber pour ça.
+// Pas de série du tout (catalogue muet) : le banc le dit et reste vert.
+
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ICI = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(ICI, '..', '..');
+const DIST = join(ROOT, 'dist');
+const SITE = process.env.SITE || 'vevewiki';
+const LANGUES = ['', 'fr', 'es', 'it', 'de'];
+const SEUIL_PROCHE = 0.9;
+
+let ok = 0, ko = 0;
+const dit = (cond, msg, detail = '') => {
+  if (cond) { ok += 1; console.log(`  ✅ ${msg}`); } else { ko += 1; console.log(`  ❌ ${msg}${detail ? ` — ${detail}` : ''}`); }
+};
+
+const dossier = (l) => join(DIST, ...(l ? [l] : []), 'series');
+const slugsDe = (l) => (existsSync(dossier(l))
+  ? readdirSync(dossier(l), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort() : []);
+
+const article = (html) => {
+  const m = html.match(/<article class="fiche serie"[\s\S]*?<\/article>/);
+  return m ? m[0] : '';
+};
+const texte = (h) => h.replace(/<[^>]+>/g, ' ').replace(/[\u0000-\u001f⁠-⁯]/g, '')
+  .replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+const blocs = (t) => {
+  const m = t.split(' ').filter(Boolean);
+  const s = new Set();
+  for (let i = 0; i + 5 <= m.length; i += 1) s.add(m.slice(i, i + 5).join(' '));
+  return s;
+};
+const jaccard = (a, b) => {
+  let c = 0;
+  for (const x of a) if (b.has(x)) c += 1;
+  return c / (a.size + b.size - c || 1);
+};
+
+const en = slugsDe('');
+console.log(`\nPages par série dans dist/ : ${en.length}`);
+if (!en.length) {
+  console.log('  ·  aucune page de série (catalogue muet ce jour) : rien à juger.');
+  process.exit(0);
+}
+
+console.log('\n1. Seuil, 2. aucun prix');
+const pages = [];
+for (const slug of en) {
+  const html = readFileSync(join(dossier(''), slug, 'index.html'), 'utf8');
+  const art = article(html);
+  dit(!!art, `${slug} : la page porte son article`);
+  if (!art) continue;
+  const liste = (art.match(/<ul class="fiche-pieces serie-liste">([\s\S]*?)<\/ul>/) || ['', ''])[1];
+  const n = (liste.match(/<li/g) || []).length;
+  const comic = /Issue #/.test(liste) || /serie-liste[\s\S]*?Issue/.test(art);
+  const seuil = comic ? 10 : 8;
+  if (n < seuil) dit(false, `${slug} : ${n} élément(s), sous le seuil ${seuil}`);
+  const t = texte(art);
+  const argent = /\$\s?\d|\bomi\b|\bfloor\b|\bprice\b|\bath\b|\batl\b/i.test(t) || /veveprice/i.test(art);
+  if (argent) dit(false, `${slug} : un prix ou un lien veveprice sur la page`);
+  const prose = texte(art.replace(/<ul class="fiche-pieces serie-liste">[\s\S]*?<\/ul>/, ''));
+  pages.push({ slug, tout: blocs(t), prose: blocs(prose) });
+}
+dit(true, `${pages.length} page(s) lue(s), seuil et absence de prix contrôlés`);
+
+console.log('\n3. Les mêmes séries dans toutes les langues');
+for (const l of LANGUES.slice(1)) {
+  const autres = slugsDe(l);
+  dit(autres.join(',') === en.join(','), `/${l}/series/ : ${autres.length} page(s), les mêmes qu'en anglais`);
+}
+
+console.log('\n4. Deux pages ne se ressemblent pas');
+let maxTout = { v: 0 }, maxProse = { v: 0 }, somme = 0, paires = 0;
+for (let i = 0; i < pages.length; i += 1) {
+  for (let j = i + 1; j < pages.length; j += 1) {
+    const a = jaccard(pages[i].tout, pages[j].tout);
+    const b = jaccard(pages[i].prose, pages[j].prose);
+    somme += a; paires += 1;
+    if (a > maxTout.v) maxTout = { v: a, p: `${pages[i].slug} / ${pages[j].slug}` };
+    if (b > maxProse.v) maxProse = { v: b, p: `${pages[i].slug} / ${pages[j].slug}` };
+  }
+}
+const pc = (x) => `${(x * 100).toFixed(1)} %`;
+console.log(`  ·  page entière : texte commun moyen ${pc(somme / (paires || 1))}, maximum ${pc(maxTout.v)} (${maxTout.p || '-'})`);
+console.log(`  ·  prose seule (sans la liste) : maximum ${pc(maxProse.v)} (${maxProse.p || '-'})`);
+dit(maxTout.v < SEUIL_PROCHE, `aucune paire de pages à ${pc(SEUIL_PROCHE)} de texte commun ou plus`, maxTout.p);
+
+console.log('\n5. Adresses gelées');
+const gelFichier = join(ROOT, 'sites', SITE, 'series.json');
+const gel = existsSync(gelFichier) ? Object.values(JSON.parse(readFileSync(gelFichier, 'utf8')).series || {}) : [];
+const absentes = gel.filter((s) => !en.includes(s));
+const nonGelees = en.filter((s) => !gel.includes(s));
+if (absentes.length) console.log(`::warning title=Séries gelées absentes::${absentes.length} adresse(s) gelée(s) sans page ce jour : ${absentes.slice(0, 8).join(', ')}`);
+if (nonGelees.length) console.log(`::warning title=Séries à geler::${nonGelees.length} série(s) nouvelle(s) à geler dans series.json : ${nonGelees.slice(0, 8).join(', ')}`);
+console.log(`  ·  ${gel.length} adresse(s) gelée(s), ${absentes.length} absente(s), ${nonGelees.length} pas encore gelée(s)`);
+
+console.log(`\n${ko === 0 ? '✅ séries : tout est vert' : `❌ ${ko} contrôle(s) en échec`} (${ok + ko} contrôles)\n`);
+process.exit(ko === 0 ? 0 : 1);

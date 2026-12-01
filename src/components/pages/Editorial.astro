@@ -19,6 +19,7 @@ import { fichesDe, cheminFiche, ancreJalon, ancreTerme, ancresAnnuaire } from '.
 import { siteUrl } from '../../../moteur/lib/manifest.mjs';
 import { definedTermSetLd, itemListLd, clen } from '../../../moteur/lib/seo.mjs';
 import { piecesDe, piecesBanniere, srcsetPiece } from '../../../engine/lib/visuels_wiki.mjs';
+import { seriesWiki, CHEMIN_INDEX_SERIES } from '../../../engine/lib/series_wiki.mjs';
 
 const { lang, section } = Astro.props;
 
@@ -195,6 +196,7 @@ const groupesLettres = (section === 'glossary' || section === 'acronyms')
     }, new Map())].map(([l, list]) => ({ l, slug: slugLettre(l), list }))
   : [];
 const anneeDe = (d) => { const x = /^(\d{4})/.exec(String(d || '')); return x ? x[1] : '—'; };
+const nbSeries = section === 'history' ? (await seriesWiki()).length : 0;
 const groupesAnnees = section === 'history'
   ? [...items.reduce((m, r) => { const y = anneeDe(r.date); (m.get(y) || m.set(y, []).get(y)).push(r); return m; }, new Map())]
   : [];
@@ -322,6 +324,10 @@ const eventail = piecesBanniere(section);
     </section>
   ))}
 
+  {/* Pages par série (01/12/2026) : un lien vers leur index. */}
+  {section === 'history' && nbSeries > 0 && (
+    <p><a href={localize(lang, CHEMIN_INDEX_SERIES)}>{t(lang, 'serie.histoire.voir', { n: nbSeries })}</a></p>
+  )}
   {section === 'history' && (
     <div class="sec-outils">
       {typesPresents.length > 0 && (

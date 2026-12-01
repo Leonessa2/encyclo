@@ -1,0 +1,68 @@
+---
+// =============================================================================
+//  SeriesIndex.astro — /series/ : les séries VeVe documentées par le wiki,
+//  par licence (01/12/2026). ⚠️ Leonessa2/encyclo
+//  Aucun prix. Les séries viennent de engine/lib/series_wiki.mjs.
+// =============================================================================
+import Base from '../../layouts/Base.astro';
+import { seriesWiki, cheminSerie, CHEMIN_INDEX_SERIES } from '../../../engine/lib/series_wiki.mjs';
+import { fichesDe, cheminFiche } from '../../../engine/lib/editorial_entries.mjs';
+import { languesDeSection, languesDuSite } from '../../../moteur/lib/editorial_pages.mjs';
+import { breadcrumbLd, itemListLd } from '../../../moteur/lib/seo.mjs';
+import { t, localize, dateLocale, nu, locales } from '../../../moteur/lib/i18n.mjs';
+import { siteUrl } from '../../../moteur/lib/manifest.mjs';
+
+const { lang } = Astro.props;
+const root = siteUrl();
+const def = locales().def;
+const nf = dateLocale[lang] || 'en-GB';
+const nombre = (v) => Number(v || 0).toLocaleString(nf);
+const series = await seriesWiki();
+const marques = new Map((await fichesDe('brands', def)).map((f) => [f.slug, f]));
+const langMarque = languesDeSection('brands').includes(lang) ? lang : def;
+
+const groupes = new Map();
+for (const s of series) {
+  const g = groupes.get(s.licence) || [];
+  g.push(s);
+  groupes.set(s.licence, g);
+}
+const ordre = [...groupes.entries()]
+  .map(([lic, list]) => ({ lic, titre: marques.get(lic)?.titre || lic,
+    list: list.sort((a, b) => a.nom.localeCompare(b.nom)) }))
+  .sort((a, b) => (b.list.length - a.list.length) || a.titre.localeCompare(b.titre));
+
+const ligne = (v) => (v.type === 'comic'
+  ? t(lang, 'serie.index.comic', { n: nombre(v.nNumeros), d0: v.d0.slice(0, 4), d1: v.d1.slice(0, 4) })
+  : (v.d0.slice(0, 4) === v.d1.slice(0, 4) ? t(lang, 'serie.index.coll', { n: nombre(v.nObjets), d0: v.d0.slice(0, 4) })
+    : t(lang, 'serie.index.collPeriode', { n: nombre(v.nObjets), d0: v.d0.slice(0, 4), d1: v.d1.slice(0, 4) })));
+
+const titre = t(lang, 'serie.index.titre');
+const desc = nu(t(lang, 'serie.index.desc', { n: nombre(series.length) })).slice(0, 158);
+const crumbs = [
+  { name: t(lang, 'home.crumb'), url: localize(lang, '/') },
+  { name: t(lang, 'serie.crumb') },
+];
+const urlPage = `${root}${localize(lang, CHEMIN_INDEX_SERIES)}`;
+const ld = [
+  itemListLd(series.map((s) => ({ name: s.nom, url: `${root}${localize(lang, cheminSerie(s.slug))}` })), urlPage),
+  breadcrumbLd(crumbs.map((c) => ({ name: nu(c.name), url: c.url ? root + c.url : urlPage }))),
+];
+---
+<Base lang={lang} path={CHEMIN_INDEX_SERIES} title={t(lang, 'serie.index.seo')} description={desc}
+      langs={languesDuSite()} crumbs={crumbs} ld={ld}>
+  <article class="fiche series-index">
+    <h1>{titre}</h1>
+    <p class="lead">{t(lang, 'serie.index.desc', { n: nombre(series.length) })}</p>
+    {ordre.map((g) => (
+      <section id={`licence-${g.lic}`}>
+        <h2>{marques.get(g.lic)
+          ? <a href={localize(langMarque, cheminFiche('brands', g.lic))}>{t(lang, 'serie.index.marque', { licence: g.titre, n: nombre(g.list.length) })}</a>
+          : t(lang, 'serie.index.marque', { licence: g.titre, n: nombre(g.list.length) })}</h2>
+        <ul class="latest">
+          {g.list.map((s) => <li><a href={localize(lang, cheminSerie(s.slug))}>{s.nom}</a> <span class="muted">({ligne(s)})</span></li>)}
+        </ul>
+      </section>
+    ))}
+  </article>
+</Base>

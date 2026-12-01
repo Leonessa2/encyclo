@@ -1,0 +1,7 @@
+---
+// ⚠️ Leonessa2/encyclo — src/pages/series/index.astro (01/12/2026)
+// L'index des séries, langue par défaut.
+import SeriesIndex from '../../components/pages/SeriesIndex.astro';
+import { locales } from '../../../moteur/lib/i18n.mjs';
+---
+<SeriesIndex lang={locales().def} />

@@ -1,0 +1,12 @@
+---
+// ⚠️ Leonessa2/encyclo — src/pages/series/[serie].astro (01/12/2026)
+// La page d'une série, langue par défaut. Rien si le catalogue est muet.
+import Serie from '../../components/pages/Serie.astro';
+import { seriesWiki } from '../../../engine/lib/series_wiki.mjs';
+import { locales } from '../../../moteur/lib/i18n.mjs';
+export async function getStaticPaths() {
+  return (await seriesWiki()).map((s) => ({ params: { serie: s.slug }, props: { serie: s } }));
+}
+const { serie } = Astro.props;
+---
+<Serie lang={locales().def} serie={serie} />

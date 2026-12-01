@@ -1,0 +1,235 @@
+---
+// =============================================================================
+//  Serie.astro — LA PAGE D'UNE SÉRIE VeVe (01/12/2026, décision de Preda).
+//  ⚠️ Leonessa2/encyclo — src/components/pages/Serie.astro
+//
+//  Tout vient de engine/lib/series_wiki.mjs (catalogue du Scrapeur) et des
+//  phrases-modèles de engine/i18n : rien n'est saisi à la main, AUCUN prix.
+//  ⭐ DEUX PAGES DE SÉRIE NE DOIVENT PAS SE RESSEMBLER (relecteur, 01/12) :
+//     on n'écrit que les phrases que la série justifie (raretés présentes,
+//     modes de vente, durée, éditions…), dans un ordre et un choix qui varient
+//     d'une série à l'autre (empreinte de son adresse), et aucun bloc vide.
+//     Le banc `test:series` mesure la part de texte commun entre les pages.
+// =============================================================================
+import Base from '../../layouts/Base.astro';
+import { seriesDeLicence, cheminSerie, CHEMIN_INDEX_SERIES, empreinte, collecteSeries } from '../../../engine/lib/series_wiki.mjs';
+import { fichesDe, cheminFiche } from '../../../engine/lib/editorial_entries.mjs';
+import { languesDeSection, languesDuSite } from '../../../moteur/lib/editorial_pages.mjs';
+import { RARETE, EDITION } from '../../../engine/lib/visuels_wiki.mjs';
+import { imageCarte, ONERROR_REPLI } from '../../../engine/lib/image_cdn.mjs';
+import { breadcrumbLd, pageAProposLd, clen } from '../../../moteur/lib/seo.mjs';
+import { t, localize, dateLocale, nu, locales } from '../../../moteur/lib/i18n.mjs';
+import { siteUrl } from '../../../moteur/lib/manifest.mjs';
+
+const { lang, serie: s } = Astro.props;
+const root = siteUrl();
+const def = locales().def;
+const nf = dateLocale[lang] || 'en-GB';
+const nombre = (v) => Number(v || 0).toLocaleString(nf);
+const jour = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(nf, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const mois = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(nf, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const h = empreinte(s.slug);
+const bit = (i) => ((h >>> i) & 1) === 1;
+
+// La page de marque : dans la langue de la page si elle y existe, sinon dans
+// la langue par défaut (les pages de marque sont en anglais et en français).
+const marque = (await fichesDe('brands', def)).find((f) => f.slug === s.licence);
+const nomLicence = marque?.titre || s.licence;
+const langMarque = languesDeSection('brands').includes(lang) ? lang : def;
+const lienMarque = marque ? localize(langMarque, cheminFiche('brands', marque.slug)) : null;
+
+// ── Le paragraphe d'ouverture : une phrase d'identité, puis celles que la
+//    série justifie, dans un ordre et un choix propres à la série. ──
+const comic = s.type === 'comic';
+const unJour = s.d0 === s.d1;
+const n = comic ? s.nNumeros : s.nObjets;
+const ident = comic
+  ? t(lang, 'serie.lead.comic', { name: s.nom, licence: nomLicence, n: nombre(n), d0: mois(s.d0), d1: mois(s.d1) })
+  : t(lang, unJour ? 'serie.lead.collJour' : 'serie.lead.collPeriode', { name: s.nom, licence: nomLicence, n: nombre(n), d0: jour(s.d0), d1: jour(s.d1) });
+
+const ORDRE_R = Object.keys(RARETE);
+const raretesPresentes = ORDRE_R.filter((k) => s.raretes[k]);
+const methodes = Object.entries(s.methodes).filter(([k]) => t(lang, `serie.m.${k}`) && nu(t(lang, `serie.m.${k}`)) !== `serie.m.${k}`)
+  .sort((a, b) => b[1] - a[1]);
+const totalM = methodes.reduce((x, [, v]) => x + v, 0);
+const joursEntre = Math.round((Date.parse(s.d1) - Date.parse(s.d0)) / 86400000);
+const moisEntre = Math.round(joursEntre / 30.44);
+const anneesTri = Object.entries(s.annees).sort(([a], [b]) => a.localeCompare(b));
+const pic = [...anneesTri].sort((a, b) => b[1] - a[1])[0];
+
+const options = [];
+const titulaireDistinct = s.titulaire && !new RegExp(`^${nomLicence.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i').test(s.titulaire);
+if (titulaireDistinct) options.push(t(lang, 'serie.p.titulaire', { titulaire: s.titulaire }));
+if (comic && s.anneeOriginale) options.push(t(lang, 'serie.p.annee', { annee: s.anneeOriginale }));
+if (s.nDrops > 1) options.push(t(lang, 'serie.p.drops', { d: nombre(s.nDrops) }));
+if (comic && s.couvMax > 1) options.push(s.couvMin === s.couvMax
+  ? t(lang, 'serie.p.couvFixe', { k: s.couvMax })
+  : t(lang, 'serie.p.couvVar', { min: s.couvMin, max: s.couvMax }));
+if (s.tirageTotal) options.push(t(lang, 'serie.p.tirageTotal', { t: nombre(s.tirageTotal) }));
+if (s.tirageMedian) options.push(t(lang, comic ? 'serie.p.tirageMedianComic' : 'serie.p.tirageMedianColl', { m: nombre(s.tirageMedian) }));
+if (methodes.length && methodes[0][1] / totalM >= 0.8) options.push(t(lang, `serie.p.methode.${methodes[0][0]}`));
+else if (methodes.length > 1) options.push(t(lang, 'serie.p.methodeMixte', { liste: methodes.map(([k]) => nu(t(lang, `serie.m.${k}`)).toLowerCase()).join(', ') }));
+if (!comic && s.blind > 0) options.push(t(lang, 'serie.p.blind', { b: nombre(s.blind) }));
+if (comic && n >= 3 && joursEntre > 30) options.push(bit(3)
+  ? t(lang, 'serie.p.rythme', { j: nombre(Math.round(joursEntre / (n - 1))) })
+  : t(lang, 'serie.p.duree', { mois: nombre(Math.max(2, moisEntre)) }));
+if (anneesTri.length > 1 && pic) options.push(t(lang, 'serie.p.anneePic', { annee: pic[0], n: nombre(pic[1]) }));
+if (raretesPresentes.length >= 2) options.push(t(lang, 'serie.p.raretes', {
+  k: raretesPresentes.length, min: RARETE[raretesPresentes[0]], max: RARETE[raretesPresentes[raretesPresentes.length - 1]] }));
+// Ordre propre à la série, et au plus 4 phrases (lesquelles : selon l'empreinte).
+const melange = options.map((p, i) => ({ p, k: empreinte(`${s.slug}#${i}`) })).sort((a, b) => a.k - b.k).map((x) => x.p);
+const lead = [ident, ...melange.slice(0, 4)];
+const restes = melange.slice(4);
+
+const titrePage = (() => {
+  for (const cle of [comic ? 'serie.seo.titreComic' : 'serie.seo.titreColl', 'serie.seo.titreCourt']) {
+    const x = t(lang, cle, { name: s.nom });
+    if (clen(nu(x)) + 12 <= 60) return x;
+  }
+  return s.nom;
+})();
+const desc = nu(comic
+  ? t(lang, 'serie.desc.comic', { name: s.nom, n: nombre(n), d0: mois(s.d0), d1: mois(s.d1), licence: nomLicence })
+  : t(lang, unJour ? 'serie.desc.collJour' : 'serie.desc.collPeriode', { name: s.nom, n: nombre(n), d0: jour(s.d0), d1: jour(s.d1), licence: nomLicence })).slice(0, 158);
+
+// ── Les blocs : seulement s'ils disent quelque chose. ──
+const GLOSSAIRE = { SECRET_RARE: 'secret-rare-sr', ULTRA_RARE: 'ultra-rare-ur', UNCOMMON: 'uncommon-uc', ARTIST_PROOF: 'artist-proof-ap', FE: 'first-edition-fe', FA: 'first-appearance-fa', AP: 'artist-proof-ap' };
+const glossaire = (k) => GLOSSAIRE[k] ? localize(lang, `/glossary/#${GLOSSAIRE[k]}`) : null;
+const raretes = raretesPresentes.map((k) => ({ k, nom: RARETE[k], n: s.raretes[k], lien: glossaire(k) }));
+const editions = comic ? [] : Object.entries(s.editions).filter(([k]) => EDITION[k] || k === 'AP')
+  .map(([k, v]) => ({ k, nom: EDITION[k] || RARETE.ARTIST_PROOF, n: v, lien: glossaire(k) })).sort((a, b) => b.n - a.n);
+const ventes = [...methodes.map(([k, v]) => ({ nom: nu(t(lang, `serie.m.${k}`)), n: v })),
+  ...(!comic && s.blind > 0 ? [{ nom: nu(t(lang, 'serie.m.blind')), n: s.blind }] : [])];
+const dp = lang === 'fr' ? ' : ' : ': ';
+
+const chiffres = [
+  { v: nombre(n), l: t(lang, comic ? 'serie.c.numeros' : 'serie.c.objets') },
+  ...(comic ? [{ v: nombre(s.nObjets), l: t(lang, 'serie.c.couvertures') }] : []),
+  ...(s.nDrops > 1 ? [{ v: nombre(s.nDrops), l: t(lang, 'serie.c.drops') }] : []),
+  ...(s.tirageTotal ? [{ v: nombre(s.tirageTotal), l: t(lang, 'serie.c.tirage') }] : []),
+  { v: comic ? mois(s.d0) : jour(s.d0), l: t(lang, 'serie.c.premier') },
+  ...(!unJour ? [{ v: comic ? mois(s.d1) : jour(s.d1), l: t(lang, 'serie.c.dernier') }] : []),
+];
+
+const voisines = (await seriesDeLicence(s.licence)).filter((x) => x.slug !== s.slug);
+
+// L'ordre des blocs intermédiaires varie aussi (empreinte), le reste est fixe.
+const blocs = ['raretes', 'editions', 'ventes', 'annees'];
+if (bit(5)) blocs.reverse();
+const titre = (base) => t(lang, `${base}${bit(base.length % 7) ? '2' : '1'}`);
+
+const crumbs = [
+  { name: t(lang, 'home.crumb'), url: localize(lang, '/') },
+  { name: t(lang, 'serie.crumb'), url: localize(lang, CHEMIN_INDEX_SERIES) },
+  { name: s.nom },
+];
+const urlPage = `${root}${localize(lang, cheminSerie(s.slug))}`;
+const ld = [
+  pageAProposLd({ name: s.nom, description: desc, url: urlPage, type: 'CreativeWorkSeries', aPropos: s.nom }),
+  breadcrumbLd(crumbs.map((c) => ({ name: nu(c.name), url: c.url ? root + c.url : urlPage }))),
+];
+---
+<Base lang={lang} path={cheminSerie(s.slug)} title={titrePage} description={desc}
+      langs={languesDuSite()} crumbs={crumbs} ld={ld}>
+  <article class="fiche serie" data-serie={s.slug}>
+    <h1>{s.nom}</h1>
+    <p class="lead">{lead.join(' ')}</p>
+
+    <section>
+      <h2>{titre('serie.h.bref')}</h2>
+      <div class="chiffres">
+        {chiffres.map((c) => <div><b>{c.v}</b> <span>{c.l}</span></div>)}
+      </div>
+      {restes.length > 0 && <p>{restes.join(' ')}</p>}
+    </section>
+
+    {blocs.map((b) => {
+      if (b === 'raretes' && raretes.length >= 2) return (
+        <section>
+          <h2>{titre('serie.h.raretes')}</h2>
+          <ul class="reperes">
+            {raretes.map((r) => <li>{r.lien ? <a href={r.lien}>{r.nom}</a> : r.nom}{dp}{nombre(r.n)}</li>)}
+          </ul>
+        </section>);
+      if (b === 'editions' && editions.length > 0) return (
+        <section>
+          <h2>{t(lang, 'serie.h.editions')}</h2>
+          <ul class="reperes">
+            {editions.map((e) => <li>{e.lien ? <a href={e.lien}>{e.nom}</a> : e.nom}{dp}{nombre(e.n)}</li>)}
+          </ul>
+        </section>);
+      if (b === 'ventes' && ventes.length >= 2) return (
+        <section>
+          <h2>{titre('serie.h.ventes')}</h2>
+          <ul class="reperes">
+            {ventes.map((v) => <li>{v.nom}{dp}{nombre(v.n)}</li>)}
+          </ul>
+        </section>);
+      if (b === 'annees' && anneesTri.length >= 2) return (
+        <section>
+          <h2>{titre('serie.h.annees')}</h2>
+          <ul class="reperes">
+            <li>{anneesTri.map(([a, v]) => `${a}${dp}${nombre(v)}`).join(' · ')}</li>
+          </ul>
+        </section>);
+      return null;
+    })}
+
+    <section>
+      <h2>{t(lang, comic ? 'serie.h.numeros' : 'serie.h.objets', { n: nombre(n) })}</h2>
+      <ul class="fiche-pieces serie-liste">
+        {comic ? s.numeros.map((x, i) => {
+          const img = imageCarte(x.image);
+          return (
+            <li class="item" style="padding:0;overflow:hidden">
+              {x.image && <img class="socle" src={img.src} srcset={img.srcset || undefined} data-repli={img.repli || undefined} onerror={ONERROR_REPLI}
+                alt={`${s.nom} #${x.num}`} width="400" height="615" loading={i < 4 ? undefined : 'lazy'} decoding="async"
+                style="display:block;width:100%;height:auto;aspect-ratio:400/615;object-fit:cover" />}
+              <span style="display:block;padding:10px 12px 12px">
+                <span class="n" style="font-size:14px;margin:0">{t(lang, 'serie.i.numero', { num: x.num })}</span>
+                <span class="muted" style="display:block;font-size:13px">{jour(x.date)} · {x.couvertures === 1 ? t(lang, 'serie.i.couv1') : t(lang, 'serie.i.couv', { n: x.couvertures })}</span>
+              </span>
+            </li>);
+        }) : s.objets.map((o, i) => {
+          const img = imageCarte(o.image);
+          return (
+            <li class="item" style="padding:0;overflow:hidden">
+              {o.image && <img class="socle" src={img.src} srcset={img.srcset || undefined} data-repli={img.repli || undefined} onerror={ONERROR_REPLI}
+                alt={o.nom} width="660" height="870" loading={i < 4 ? undefined : 'lazy'} decoding="async"
+                style="display:block;width:100%;height:auto;aspect-ratio:660/870;object-fit:cover" />}
+              <span style="display:block;padding:10px 12px 12px">
+                <span class="n" style="font-size:14px;margin:0">{o.nom}</span>
+                <span class="muted" style="display:block;font-size:13px">{[RARETE[o.rarete], EDITION[o.edition], o.tirage ? nu(t(lang, 'serie.i.tirage', { t: nombre(o.tirage) })) : null].filter(Boolean).join(' · ')}</span>
+              </span>
+            </li>);
+        })}
+      </ul>
+    </section>
+
+    {voisines.length > 0 && (
+      <section>
+        <h2>{t(lang, 'serie.h.licence', { licence: nomLicence })}</h2>
+        <ul class="latest">
+          {voisines.slice(0, 12).map((v) => (
+            <li><a href={localize(lang, cheminSerie(v.slug))}>{v.nom}</a> <span class="muted">({v.type === 'comic'
+              ? t(lang, 'serie.index.comic', { n: nombre(v.nNumeros), d0: v.d0.slice(0, 4), d1: v.d1.slice(0, 4) })
+              : (v.d0 === v.d1 ? t(lang, 'serie.index.coll', { n: nombre(v.nObjets), d0: v.d0.slice(0, 4) })
+                : t(lang, 'serie.index.collPeriode', { n: nombre(v.nObjets), d0: v.d0.slice(0, 4), d1: v.d1.slice(0, 4) }))})</span></li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {collecteSeries() && <p class="muted">{t(lang, 'serie.source', { date: jour(collecteSeries()) })}</p>}
+
+    <nav aria-label={t(lang, 'serie.h.comprendre')}>
+      <h2>{t(lang, 'serie.h.comprendre')}</h2>
+      <ul class="latest">
+        {lienMarque && <li><a href={lienMarque}>{t(lang, 'serie.lien.marque', { licence: nomLicence })}</a></li>}
+        <li><a href={localize(lang, CHEMIN_INDEX_SERIES)}>{t(lang, 'serie.lien.index')}</a></li>
+        <li><a href={localize(lang, '/glossary/')}>{t(lang, 'serie.lien.glossaire')}</a></li>
+        <li><a href={localize(languesDeSection('history').includes(lang) ? lang : def, '/history/')}>{t(lang, 'serie.lien.histoire')}</a></li>
+      </ul>
+    </nav>
+  </article>
+</Base>

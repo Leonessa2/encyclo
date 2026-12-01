@@ -72,6 +72,16 @@ export async function adressesDuPlan(langsSite, langue) {
   }
   // Pages de PRIX : uniquement si le site en publie (jamais le wiki
   // aujourd'hui ; reste de veveprice, retiré au lot 7).
+  // Pages par série (01/12/2026) : l'index et chaque série, dans toutes les
+  // langues du site (texte entièrement fait de phrases-modèles traduites).
+  {
+    const { seriesWiki, cheminSerie, CHEMIN_INDEX_SERIES } = await import('./series_wiki.mjs');
+    const series = await seriesWiki();
+    if (series.length) {
+      paths.push({ p: CHEMIN_INDEX_SERIES, langs: langsSite });
+      for (const s of series) paths.push({ p: cheminSerie(s.slug), langs: langsSite });
+    }
+  }
   if (priceEnabled()) {
     const ds = await dataset();
     for (const p of ['/collections/']) paths.push({ p, langs: langsSite });

@@ -1,0 +1,13 @@
+---
+// ⚠️ Leonessa2/encyclo — src/pages/[locale]/series/index.astro (01/12/2026)
+// L'index des séries, langues secondaires (toutes celles du site).
+import SeriesIndex from '../../../components/pages/SeriesIndex.astro';
+import { languesDuSite } from '../../../../moteur/lib/editorial_pages.mjs';
+import { locales } from '../../../../moteur/lib/i18n.mjs';
+export function getStaticPaths() {
+  const def = locales().def;
+  return languesDuSite().filter((l) => l !== def).map((locale) => ({ params: { locale } }));
+}
+const { locale } = Astro.params;
+---
+<SeriesIndex lang={locale} />

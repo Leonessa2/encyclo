@@ -1,0 +1,19 @@
+---
+// ⚠️ Leonessa2/encyclo — src/pages/[locale]/series/[serie].astro (01/12/2026)
+// La page d'une série, langues secondaires : tout son texte vient des
+// phrases-modèles traduites (engine/i18n), donc elle existe dans toutes les
+// langues du site.
+import Serie from '../../../components/pages/Serie.astro';
+import { seriesWiki } from '../../../../engine/lib/series_wiki.mjs';
+import { languesDuSite } from '../../../../moteur/lib/editorial_pages.mjs';
+import { locales } from '../../../../moteur/lib/i18n.mjs';
+export async function getStaticPaths() {
+  const def = locales().def;
+  const series = await seriesWiki();
+  return languesDuSite().filter((l) => l !== def)
+    .flatMap((locale) => series.map((s) => ({ params: { locale, serie: s.slug }, props: { serie: s } })));
+}
+const { locale } = Astro.params;
+const { serie } = Astro.props;
+---
+<Serie lang={locale} serie={serie} />

@@ -26,6 +26,7 @@ import { breadcrumbLd, jsonld, pageAProposLd, clen } from '../../../moteur/lib/s
 import { t, localize, dateLocale , nu } from '../../../moteur/lib/i18n.mjs';
 import { siteUrl } from '../../../moteur/lib/manifest.mjs';
 import { piecesDe } from '../../../engine/lib/visuels_wiki.mjs';
+import { seriesDeLicence, cheminSerie } from '../../../engine/lib/series_wiki.mjs';
 
 const { lang, fiche, voisinesPoids = [] } = Astro.props;
 const m = manifest();
@@ -94,6 +95,10 @@ const visuels = fiche.section === 'brands' ? piecesDe(String(r.licence || '').tr
 // saisi à la main. Une liste vide ne rend rien (vieux fichier figé = pas de
 // détail, la page reste celle d'avant).
 const SERIES_MAX = 30;
+// Pages par série (01/12/2026) : une série qui a sa page devient un lien.
+const pagesSeries = fiche.section === 'brands'
+  ? new Map((await seriesDeLicence(String(r.licence || '').trim())).map((x) => [x.cle, x])) : new Map();
+const pageDe = (nom) => pagesSeries.get(String(nom || '').trim().toLowerCase().replace(/\s+/g, ' '));
 const dp = lang === 'fr' ? ' : ' : ': ';
 const series = Array.isArray(a?.series) ? a.series : [];
 const raretes = a?.raretes ? Object.keys(RARETE).filter((k) => a.raretes[k]).map((k) => ({ nom: RARETE[k], n: a.raretes[k] })) : [];
@@ -207,10 +212,16 @@ const ld = [
         <h2>{t(lang, 'fiche.seriesTitre', { name: fiche.titre })}</h2>
         <ul class="latest">
           {series.slice(0, SERIES_MAX).map((s) => (
-            <li><span class="muted">{s.date}</span> {s.nom} <span class="muted">({nombre(s.n)})</span></li>
+            <li><span class="muted">{s.date}</span> {pageDe(s.nom) ? <a href={localize(lang, cheminSerie(pageDe(s.nom).slug))}>{s.nom}</a> : s.nom} <span class="muted">({nombre(s.n)})</span></li>
           ))}
         </ul>
         {series.length > SERIES_MAX && <p class="muted">{t(lang, 'fiche.seriesAutres', { n: nombre(series.length - SERIES_MAX) })}</p>}
+        {pagesSeries.size > 0 && (
+          <p>{t(lang, 'serie.marque.voir')}{' '}
+            {[...pagesSeries.values()].sort((x, y) => x.nom.localeCompare(y.nom)).map((x, i) => (
+              <>{i > 0 && ', '}<a href={localize(lang, cheminSerie(x.slug))}>{x.nom}</a></>
+            ))}.</p>
+        )}
       </section>
     )}
 

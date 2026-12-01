@@ -21,6 +21,7 @@
     "test:figures": "node engine/tools/test_figures.mjs",
     "test:fiches": "node engine/tools/test_fiches.mjs",
     "test:licences": "node engine/tools/test_licences.mjs",
+    "test:series": "node engine/tools/test_series.mjs",
     "test:lastmod": "node engine/tools/test_lastmod.mjs",
     "test:langues": "node engine/tools/test_langues.mjs",
     "test:renommage": "node engine/tools/test_renommage.mjs",
