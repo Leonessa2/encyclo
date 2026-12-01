@@ -90,3 +90,12 @@ export async function adressesDuPlan(langsSite, langue) {
   }
   return paths;
 }
+
+// Moteur 1.3.0 (01/12/2026) : l'entrée « Séries » du menu, dans toutes les
+// langues du site, seulement s'il y a des pages de série ce jour.
+export async function entreesMenu(lang) {
+  const { seriesWiki, CHEMIN_INDEX_SERIES } = await import('./series_wiki.mjs');
+  if (!(await seriesWiki()).length) return [];
+  const { t } = await import('../../moteur/lib/i18n.mjs');
+  return [{ cle: 'series', path: CHEMIN_INDEX_SERIES, title: t(lang, 'serie.crumb') }];
+}
