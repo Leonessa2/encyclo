@@ -3,7 +3,8 @@
 # LOT 1 (26/11/2026) : construire le wiki en fichiers statiques, rien de plus.
 # LOT 2 (26/11/2026) : se lance aussi après chaque lecture du Sheet.
 # - Aucune mise en ligne : le résultat est seulement joint à l'exécution
-#   (onglet Actions > l'exécution > « site-construit ») pour être comparé
+#   (onglet Actions > l'exécution > « site-construit », archive site.tar
+#   depuis le 01/12/2026) pour être comparé
 #   au site actuel.
 # - Recette reprise telle quelle du Dockerfile de Leonessa2/veve-sites
 #   (étapes « build » et « marquer:i18n »), avec SITE=vevewiki.
@@ -157,11 +158,17 @@ jobs:
           echo "Pages construites : $n"
           [ "$n" -ge 250 ] || { echo "ERREUR : trop peu de pages ($n)"; exit 1; }
 
+      # 01/12/2026 (lot anciennes-adresses) : le site voyage en archive
+      # site.tar, car upload-artifact refuse les noms qui contiennent « : »
+      # (dossiers de renvoi des anciennes adresses /blog/veve-101:-…).
+      - name: Mettre le site construit en archive
+        run: tar -cf site.tar -C dist .
+
       - name: Joindre le site construit
         uses: actions/upload-artifact@v4
         with:
           name: site-construit
-          path: dist/
+          path: site.tar
           retention-days: 14
 
   # ═══ ENVOI AU VPS — ÉTEINT tant que ENVOI_VPS ≠ « oui » (lot 4, 26/11/2026) ═══
@@ -197,7 +204,14 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: site-construit
-          path: dist
+          path: archive-site
+
+      - name: Ouvrir l'archive du site construit
+        run: |
+          mkdir -p dist
+          tar -xf archive-site/site.tar -C dist
+          rm -rf archive-site
+          test -f dist/index.html || { echo "ERREUR : archive du site vide"; exit 1; }
 
       # Deux étapes séparées (pas de « a && b || c ») : un secret vide ne peut
       # jamais faire passer une cible sur la clé de l'autre.
