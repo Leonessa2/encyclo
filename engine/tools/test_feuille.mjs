@@ -29,6 +29,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const R = new URL('../..', import.meta.url).pathname;
 // Deux modes, deux racines : `dist/` (static) ou `dist/client/` (server).
@@ -181,7 +182,10 @@ if (dispoTh.length === 0) {
   console.error(`\n❌ aucun thème lu sous ${DOSSIER_THEMES} — racine invalide, ce banc ne prouve rien.`);
   process.exit(2);
 }
-const dedans = dispoTh.filter((d) => texteFeuilleBrut.includes(readFileSync(join(DOSSIER_THEMES, d, 'theme.css'), 'utf8')));
+// ⭐ Moteur 1.4.0 : le thème part ÉPURÉ (sans commentaires ni blancs). On le
+// compare donc à sa source épurée de la même façon, au caractère près.
+const { epurerCss } = await import(pathToFileURL(join(R, 'moteur', 'lib', 'epure.mjs')).href);
+const dedans = dispoTh.filter((d) => texteFeuilleBrut.includes(epurerCss(readFileSync(join(DOSSIER_THEMES, d, 'theme.css'), 'utf8'))));
 dit(dedans.length === 1,
   `la feuille (${octets.length} o) porte le thème « ${dedans[0] || '?'} » au caractère près`
   + ` — ${dispoTh.length} thème(s) confrontés : ${dispoTh.join(', ')}`,

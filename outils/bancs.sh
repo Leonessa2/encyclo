@@ -31,13 +31,13 @@ PHASE="${1:-}"
 : "${SITE:?SITE doit valoir vevewiki}"
 case "$PHASE" in
   avant) LISTE="moteur-neutre libelles memoire liens entrepot donnees blog figures fiches licences lastmod langues schema gabarits css-mort imports-orphelins cascade-aplatie renommage" ;;
-  apres) LISTE="cles series routes fuite phrases entete feuille titres opacite tiroir menu-ouvert affichage indexnow i18n sans-mesure envoi envoi-essai" ;;
+  apres) LISTE="epure cles series routes fuite phrases entete feuille titres opacite tiroir menu-ouvert affichage indexnow i18n sans-mesure envoi envoi-essai" ;;
   *) echo "Usage : $0 avant|apres"; exit 2 ;;
 esac
 echecs=()
 for b in $LISTE; do
   case "$b" in
-    css-mort|imports-orphelins|cascade-aplatie|sans-mesure|moteur-neutre|libelles) cmd=(node "moteur/bancs/$b.mjs") ;;
+    css-mort|imports-orphelins|cascade-aplatie|sans-mesure|moteur-neutre|libelles|epure) cmd=(node "moteur/bancs/$b.mjs") ;;
     liens|indexnow) cmd=(npm run --silent "test:$b") ;;
     envoi) cmd=(node moteur/bancs/envoi.mjs) ;;
     envoi-essai) cmd=(bash moteur/bancs/envoi-essai.sh) ;;

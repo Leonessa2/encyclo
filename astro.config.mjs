@@ -11,6 +11,7 @@ import extremes from './engine/lib/astro_extremes.mjs';
 import { satteri } from '@astrojs/markdown-satteri';
 import figuresMarkdown from './engine/lib/figures_markdown.mjs';
 import { siteUrl } from './moteur/lib/manifest.mjs';
+import { epuration } from './moteur/lib/epure.mjs';
 
 // Rendu HYBRIDE : chaque site choisit son mode via la variable RENDERING
 //   static  (defaut) = tout est pre-genere, aucun serveur
@@ -87,7 +88,9 @@ export default defineConfig({
   // 🔴 LOT 128 — `temoinBuild(mode)` EN DERNIER, ET L'ORDRE EST LE DISPOSITIF.
   // Il enregistre ce que le build a deposé ; il doit donc passer APRES ceux qui
   // déposent. Astro appelle `astro:build:done` dans l'ordre des intégrations.
-  integrations: [fonctionnalitesEteintes(), routesCompte(mode), reserveAnalytics(mode), temoinBuild(mode), extremes()],
+  // 1.4.0 : `epuration()` retire commentaires et blancs de tout ce qui est servi
+  // (scripts, feuilles, scripts en ligne des pages), à la fin de la construction.
+  integrations: [fonctionnalitesEteintes(), routesCompte(mode), reserveAnalytics(mode), temoinBuild(mode), epuration(), extremes()],
   // `![legende](figure:mon-id)` dans un article .md du depot -> figure de
   // donnees tracee AU BUILD, exactement comme pour un corps venu du Sheet.
   // Une seule syntaxe pour les deux pipelines.

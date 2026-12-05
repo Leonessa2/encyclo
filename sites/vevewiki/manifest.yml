@@ -15,7 +15,7 @@
 #   moteur-neutre le vérifient).
 # `dictionnaires` : où le moteur lit les libellés de ce site.
 moteur:
-  version: "1.3.0"
+  version: "1.4.0"
   dictionnaires: engine/i18n
 
 site:
@@ -180,6 +180,14 @@ legal_info:
   contact: "contact@vevewiki.com"     # <-- à activer (Cloudflare Email Routing, gratuit)
   host: "Hostinger International Ltd, 61 Lordou Vironos Street, 6023 Larnaca, Chypre"
   updated: "2026-07-27"
+  # Moteur 1.4.0 : de qui le site se dit indépendant (mentions légales et
+  # contact). Ponctuation d'attache comprise ; une valeur par langue.
+  non_affilie:
+    en: ", not affiliated with VeVe or ECOMI"
+    fr: ", non affilié à VeVe ni à ECOMI"
+    es: ", no afiliado a VeVe ni a ECOMI"
+    it: ", non affiliato né a VeVe né a ECOMI"
+    de: ", nicht mit VeVe oder ECOMI verbunden"
 
 links:
   team: []
