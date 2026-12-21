@@ -1,0 +1,135 @@
+# Dépôt : Leonessa2/encyclo — fichier : .github/workflows/envoyer.yml (21/12/2026)
+#
+# UN ENVOI du site construit vers le VPS, sur UNE machine GitHub. Jamais lancé
+# seul : appelé par construire.yml, jusqu'à 4 fois de suite (voir « RELANCE
+# AUTOMATIQUE » là-bas).
+# 1. Le serveur répond-il à cette machine ? Non : rien n'est envoyé, le job
+#    rend « muet = oui » et construire.yml recommence sur une autre machine ;
+#    au dernier envoi (dernier = true), c'est un échec, visible.
+# 2. Oui : envoi, bascule et vérification (moteur/envoi/action.yml). Un échec
+#    à cette étape reste un échec : il n'est jamais relancé.
+
+name: Envoyer au VPS
+
+on:
+  workflow_call:
+    inputs:
+      cible:
+        description: "essai ou vrai"
+        type: string
+        required: true
+      code:
+        description: "commit du code construit"
+        type: string
+        required: true
+      dernier:
+        description: "dernier envoi possible : un serveur muet est un échec"
+        type: boolean
+        default: false
+      simuler_muet:
+        description: "contre-épreuve : viser une adresse qui ne répond jamais (rien n'est envoyé)"
+        type: boolean
+        default: false
+    secrets:
+      VPS_CLE_SSH:
+        required: false
+      VPS_CLE_SSH_ESSAI:
+        required: false
+    outputs:
+      muet:
+        description: "oui = le serveur n'a pas répondu, rien n'a été envoyé"
+        value: ${{ jobs.envoi.outputs.muet }}
+
+permissions:
+  contents: read
+
+jobs:
+  envoi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      muet: ${{ steps.serveur.outputs.muet }}
+    steps:
+      - name: Le serveur répond-il à cette machine ?
+        id: serveur
+        env:
+          # 192.0.2.1 : adresse réservée aux essais, elle ne répond jamais.
+          HOTE: ${{ inputs.simuler_muet && '192.0.2.1' || vars.VPS_HOTE }}
+          PORT: ${{ vars.VPS_PORT || '22' }}
+          DERNIER: ${{ inputs.dernier }}
+        run: |
+          [ -n "$HOTE" ] || { echo "::error title=Envoi impossible::variable VPS_HOTE absente. Rien n'a été envoyé."; exit 1; }
+          for essai in 1 2 3; do
+            if timeout 15 bash -c 'exec 3<>"/dev/tcp/$HOTE/$PORT"' 2>/dev/null; then
+              echo "Le serveur répond (essai $essai)."
+              echo "muet=non" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Essai $essai : pas de réponse."
+            [ "$essai" = 3 ] || sleep 5
+          done
+          if [ "$DERNIER" = "true" ]; then
+            echo "::error title=Serveur muet::aucune des 4 machines GitHub n'a eu de réponse du serveur. Rien n'a été envoyé, le site garde sa version."
+            exit 1
+          fi
+          echo "muet=oui" >> "$GITHUB_OUTPUT"
+          echo "::warning title=Serveur muet::pas de réponse à cette machine GitHub ; l'envoi recommence sur une autre."
+
+      # L'action d'envoi est prise dans le code construit (branche en-ligne
+      # pour le vrai site), pas forcément dans le dernier main.
+      - uses: actions/checkout@v4
+        if: steps.serveur.outputs.muet == 'non'
+        with:
+          ref: ${{ inputs.code }}
+
+      - name: Prendre le moteur commun (moteur.txt)
+        if: steps.serveur.outputs.muet == 'non'
+        env:
+          SITE: vevewiki
+        run: |
+          if git ls-files --error-unmatch moteur/VERSION >/dev/null 2>&1; then
+            echo "Ce code contient encore moteur/ ($(cat moteur/VERSION)) : on le garde."
+          else
+            outils/prendre_moteur.sh
+          fi
+
+      - name: Reprendre le site construit
+        if: steps.serveur.outputs.muet == 'non'
+        uses: actions/download-artifact@v4
+        with:
+          name: site-construit
+          path: archive-site
+
+      - name: Ouvrir l'archive du site construit
+        if: steps.serveur.outputs.muet == 'non'
+        run: |
+          mkdir -p dist
+          tar -xf archive-site/site.tar -C dist
+          rm -rf archive-site
+          test -f dist/index.html || { echo "ERREUR : archive du site vide"; exit 1; }
+
+      # Deux étapes séparées (pas de « a && b || c ») : un secret vide ne peut
+      # jamais faire passer une cible sur la clé de l'autre.
+      - name: Envoyer sur l'ESSAI (essai.vevewiki.com)
+        if: steps.serveur.outputs.muet == 'non' && inputs.cible == 'essai'
+        uses: ./moteur/envoi
+        with:
+          site-construit: dist
+          hote: ${{ vars.VPS_HOTE }}
+          port: ${{ vars.VPS_PORT || '22' }}
+          utilisateur: ${{ vars.VPS_UTILISATEUR }}
+          empreinte: ${{ vars.VPS_EMPREINTE }}
+          adresse: https://essai.vevewiki.com
+          cle: ${{ secrets.VPS_CLE_SSH_ESSAI }}
+
+      - name: Envoyer sur le VRAI SITE (vevewiki.com)
+        if: steps.serveur.outputs.muet == 'non' && inputs.cible == 'vrai'
+        uses: ./moteur/envoi
+        with:
+          site-construit: dist
+          hote: ${{ vars.VPS_HOTE }}
+          port: ${{ vars.VPS_PORT || '22' }}
+          utilisateur: ${{ vars.VPS_UTILISATEUR }}
+          empreinte: ${{ vars.VPS_EMPREINTE }}
+          adresse: https://vevewiki.com
+          cle: ${{ secrets.VPS_CLE_SSH }}
