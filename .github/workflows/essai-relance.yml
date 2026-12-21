@@ -1,0 +1,75 @@
+# TEMPORAIRE (branche essai-relance seulement, jamais sur main) : contre-épreuve
+# de envoyer.yml. N'envoie rien : la cible « aucune » ne correspond à aucun envoi.
+name: Contre-epreuve relance
+on:
+  push:
+    branches: [essai-relance]
+permissions:
+  contents: read
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ github.sha }}
+    steps:
+      - run: mkdir d && echo essai > d/index.html && tar -cf site.tar -C d .
+      - uses: actions/upload-artifact@v4
+        with: { name: site-construit, path: site.tar, retention-days: 1 }
+  # A : muet une fois, puis le serveur répond -> 3 et 4 sautés
+  a1:
+    needs: prep
+    uses: ./.github/workflows/envoyer.yml
+    with: { cible: aucune, code: "${{ needs.prep.outputs.code }}", simuler_muet: true }
+  a2:
+    needs: [prep, a1]
+    if: needs.a1.outputs.muet == 'oui'
+    uses: ./.github/workflows/envoyer.yml
+    with: { cible: aucune, code: "${{ needs.prep.outputs.code }}" }
+  a3:
+    needs: [prep, a2]
+    if: needs.a2.outputs.muet == 'oui'
+    uses: ./.github/workflows/envoyer.yml
+    with: { cible: aucune, code: "${{ needs.prep.outputs.code }}" }
+  # B : toujours muet -> 4 machines, échec attendu au dernier
+  b1:
+    needs: prep
+    uses: ./.github/workflows/envoyer.yml
+    with: { cible: aucune, code: "${{ needs.prep.outputs.code }}", simuler_muet: true }
+  b2:
+    needs: [prep, b1]
+    if: needs.b1.outputs.muet == 'oui'
+    uses: ./.github/workflows/envoyer.yml
+    with: { cible: aucune, code: "${{ needs.prep.outputs.code }}", simuler_muet: true }
+  b3:
+    needs: [prep, b2]
+    if: needs.b2.outputs.muet == 'oui'
+    uses: ./.github/workflows/envoyer.yml
+    with: { cible: aucune, code: "${{ needs.prep.outputs.code }}", simuler_muet: true }
+  b4:
+    needs: [prep, b3]
+    if: needs.b3.outputs.muet == 'oui'
+    uses: ./.github/workflows/envoyer.yml
+    with: { cible: aucune, code: "${{ needs.prep.outputs.code }}", simuler_muet: true, dernier: true }
+  # C : vrai échec d'envoi (code introuvable) -> jamais relancé
+  c1:
+    needs: prep
+    uses: ./.github/workflows/envoyer.yml
+    with: { cible: aucune, code: "0000000000000000000000000000000000000000" }
+  c2:
+    needs: [prep, c1]
+    if: needs.c1.outputs.muet == 'oui'
+    uses: ./.github/workflows/envoyer.yml
+    with: { cible: aucune, code: "${{ needs.prep.outputs.code }}" }
+  # D : lecteur du Sheet et cartes avec les versions fixées, sans secret ni dépôt
+  versions:
+    runs-on: ubuntu-latest
+    env: { SITE: vevewiki }
+    steps:
+      - uses: actions/checkout@v4
+      - run: outils/prendre_moteur.sh
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install -r moteur/editorial/requirements.txt
+      - run: python moteur/editorial/test_lire_sheet.py
+      - run: python engine/tools/make_article_cards.py
+      - run: git status --short && git diff --exit-code
