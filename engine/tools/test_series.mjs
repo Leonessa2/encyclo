@@ -11,6 +11,7 @@
 //  6. (01/12/2026, Bing) toutes les images du site ont un alt non vide.
 //  7. (24/12/2026) chaque page de série reçoit autant de liens de ses voisines
 //     qu'elle en donne (avant : toujours les 12 mêmes pages citées).
+//  9. (24/12/2026) le menu de l'ordinateur montre toutes les rubriques.
 //  8. (24/12/2026) une série que VeVe coupe en deux noms reste une seule page.
 //  5. les adresses gelées de sites/vevewiki/series.json : une adresse gelée
 //     absente est SIGNALÉE (avertissement), jamais un échec — une série peut
@@ -160,6 +161,18 @@ console.log('\n8. Une série coupée en deux noms par VeVe reste une seule page 
   dit(s.length === 1 && s[0].slug === 'essai' && s[0].nom === 'Essai' && s[0].nNumeros === 10 && s[0].nObjets === 10,
     'les numéros du second nom rejoignent la série gelée, et elle seule', JSON.stringify(s.map((x) => [x.slug, x.nom, x.nNumeros, x.nObjets])));
   dit(calculerSeries(cat, regles, new Set(['marvel']), '2026-01-01', {}).length === 0, 'sans adresse gelée, rien n’est regroupé');
+}
+
+console.log('\n9. Le menu de l’ordinateur montre toutes les rubriques (24/12/2026)');
+{
+  // La barre du téléphone n'a que 4 places : le thème y cache des liens, et la barre
+  // latérale doit TOUS les remontrer. « Séries » y est resté caché du 01/12 au 24/12.
+  const css = readFileSync(join(ROOT, 'themes', 'encyclopedie', 'theme.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const vises = (etat) => new Set([...css.matchAll(new RegExp(`([^{}]*\\.nav__liens a\\[href\\$=[^{}]*)\\{display:${etat}\\}`, 'g'))]
+    .flatMap((m) => [...m[1].matchAll(/href\$="([^"]+)"/g)].map((x) => x[1])));
+  const caches = vises('none'), montres = vises('flex');
+  const oublies = [...caches].filter((x) => !montres.has(x));
+  dit(caches.size > 0 && oublies.length === 0, `${caches.size} liens cachés au téléphone, tous remontrés sur ordinateur`, `oubliés : ${oublies.join(', ')}`);
 }
 
 console.log(`\n${ko === 0 ? '✅ séries : tout est vert' : `❌ ${ko} contrôle(s) en échec`} (${ok + ko} contrôles)\n`);
