@@ -5,7 +5,7 @@
 //  Aucun prix. Les séries viennent de engine/lib/series_wiki.mjs.
 // =============================================================================
 import Base from '../../layouts/Base.astro';
-import { seriesWiki, cheminSerie, CHEMIN_INDEX_SERIES } from '../../../engine/lib/series_wiki.mjs';
+import { seriesWiki, cheminSerie, cleResume, CHEMIN_INDEX_SERIES } from '../../../engine/lib/series_wiki.mjs';
 import { fichesDe, cheminFiche } from '../../../engine/lib/editorial_entries.mjs';
 import { languesDeSection, languesDuSite } from '../../../moteur/lib/editorial_pages.mjs';
 import { breadcrumbLd, itemListLd } from '../../../moteur/lib/seo.mjs';
@@ -32,10 +32,7 @@ const ordre = [...groupes.entries()]
     list: list.sort((a, b) => a.nom.localeCompare(b.nom)) }))
   .sort((a, b) => (b.list.length - a.list.length) || a.titre.localeCompare(b.titre));
 
-const ligne = (v) => (v.type === 'comic'
-  ? t(lang, 'serie.index.comic', { n: nombre(v.nNumeros), d0: v.d0.slice(0, 4), d1: v.d1.slice(0, 4) })
-  : (v.d0.slice(0, 4) === v.d1.slice(0, 4) ? t(lang, 'serie.index.coll', { n: nombre(v.nObjets), d0: v.d0.slice(0, 4) })
-    : t(lang, 'serie.index.collPeriode', { n: nombre(v.nObjets), d0: v.d0.slice(0, 4), d1: v.d1.slice(0, 4) })));
+const ligne = (v) => t(lang, cleResume(v), { n: nombre(v.type === 'comic' ? v.nNumeros : v.nObjets), d0: v.d0.slice(0, 4), d1: v.d1.slice(0, 4) });
 
 const titre = t(lang, 'serie.index.titre');
 const desc = nu(t(lang, 'serie.index.desc', { n: nombre(series.length) })).slice(0, 158);

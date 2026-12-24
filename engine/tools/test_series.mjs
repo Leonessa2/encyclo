@@ -9,6 +9,9 @@
 //     Jaccard), sur la page entière ET sur la seule prose (sans la liste des
 //     numéros / objets). Échec si une paire atteint 90 % sur la page entière.
 //  6. (01/12/2026, Bing) toutes les images du site ont un alt non vide.
+//  7. (24/12/2026) chaque page de série reçoit autant de liens de ses voisines
+//     qu'elle en donne (avant : toujours les 12 mêmes pages citées).
+//  8. (24/12/2026) une série que VeVe coupe en deux noms reste une seule page.
 //  5. les adresses gelées de sites/vevewiki/series.json : une adresse gelée
 //     absente est SIGNALÉE (avertissement), jamais un échec — une série peut
 //     être renommée par VeVe, la construction ne doit pas tomber pour ça.
@@ -17,6 +20,7 @@
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { calculerSeries } from '../lib/series_wiki.mjs';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(ICI, '..', '..');
@@ -126,6 +130,36 @@ console.log('\n6. Toutes les images du site ont un texte alternatif (Bing, 01/12
   };
   parcourir(DIST);
   dit(vides.length === 0, 'aucune <img> sans alt ni avec alt vide', `${vides.length} : ${[...new Set(vides)].slice(0, 5).join(', ')}`);
+}
+
+console.log('\n7. Chaque page de série est citée par ses voisines (24/12/2026)');
+for (const l of LANGUES) {
+  const recus = new Map(en.map((x) => [x, 0])), cites = new Map();
+  for (const slug of slugsDe(l)) {
+    const art = article(readFileSync(join(dossier(l), slug, 'index.html'), 'utf8'));
+    const vers = new Set([...art.matchAll(/href="(?:\/[a-z]{2})?\/series\/([^"/]+)\/"/g)].map((m) => m[1]).filter((x) => x !== slug));
+    cites.set(slug, vers.size);
+    for (const x of vers) recus.set(x, (recus.get(x) || 0) + 1);
+  }
+  // Autant de liens reçus que donnés : la boucle est juste. Avant, 59 pages sur 94 n'en recevaient aucun.
+  const mal = [...cites].filter(([x, n]) => recus.get(x) !== n).map(([x, n]) => `${x} (${recus.get(x)} reçus, ${n} donnés)`);
+  dit(mal.length === 0, `/${l ? `${l}/` : ''}series/ : chaque page reçoit autant de liens de ses voisines qu'elle en donne`, `${mal.length} : ${mal.slice(0, 3).join(', ')}`);
+}
+
+console.log('\n8. Une série coupée en deux noms par VeVe reste une seule page (24/12/2026)');
+{
+  const ligne = (series, n, an, d, name) => ({ kind: 'Comic', series, licensor: 'Marvel', name: name || `${series} #${n} (${an})`, edition_type: String(n), release_date: d });
+  const cat = [
+    ...[1, 2, 3, 4, 5, 6].map((n) => ligne('Essai', n, 2025, '01/03/2025')),
+    ...[7, 8, 9, 10].map((n) => ligne('Essai Vol. 1', n, 2025, '01/04/2025')),
+    ligne('Essai Vol. 1', 1, 1983, '01/05/2025'),           // autre année de titre : reste à part
+    ...[1, 2, 3].map((n) => ligne('Essai Bis', n, 2025, '01/04/2025')),   // autre nom : reste à part
+  ];
+  const regles = { marvel: [{ titulaires: new Set(['Marvel']), nom: null }] };
+  const s = calculerSeries(cat, regles, new Set(['marvel']), '2026-01-01', { essai: 'essai' });
+  dit(s.length === 1 && s[0].slug === 'essai' && s[0].nom === 'Essai' && s[0].nNumeros === 10 && s[0].nObjets === 10,
+    'les numéros du second nom rejoignent la série gelée, et elle seule', JSON.stringify(s.map((x) => [x.slug, x.nom, x.nNumeros, x.nObjets])));
+  dit(calculerSeries(cat, regles, new Set(['marvel']), '2026-01-01', {}).length === 0, 'sans adresse gelée, rien n’est regroupé');
 }
 
 console.log(`\n${ko === 0 ? '✅ séries : tout est vert' : `❌ ${ko} contrôle(s) en échec`} (${ok + ko} contrôles)\n`);

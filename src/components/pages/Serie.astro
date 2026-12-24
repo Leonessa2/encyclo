@@ -12,7 +12,7 @@
 //     Le banc `test:series` mesure la part de texte commun entre les pages.
 // =============================================================================
 import Base from '../../layouts/Base.astro';
-import { seriesDeLicence, cheminSerie, CHEMIN_INDEX_SERIES, empreinte, collecteSeries } from '../../../engine/lib/series_wiki.mjs';
+import { seriesDeLicence, cheminSerie, cleResume, CHEMIN_INDEX_SERIES, empreinte, collecteSeries } from '../../../engine/lib/series_wiki.mjs';
 import { fichesDe, cheminFiche } from '../../../engine/lib/editorial_entries.mjs';
 import { languesDeSection, languesDuSite } from '../../../moteur/lib/editorial_pages.mjs';
 import { RARETE, EDITION } from '../../../engine/lib/visuels_wiki.mjs';
@@ -42,9 +42,11 @@ const lienMarque = marque ? localize(langMarque, cheminFiche('brands', marque.sl
 //    série justifie, dans un ordre et un choix propres à la série. ──
 const comic = s.type === 'comic';
 const unJour = s.d0 === s.d1;
+// Un comic dont tous les numéros sont sortis le même mois : jamais « entre mars et mars ».
+const cleComic = s.d0.slice(0, 7) === s.d1.slice(0, 7) ? 'comicMois' : 'comic';
 const n = comic ? s.nNumeros : s.nObjets;
 const ident = comic
-  ? t(lang, 'serie.lead.comic', { name: s.nom, licence: nomLicence, n: nombre(n), d0: mois(s.d0), d1: mois(s.d1) })
+  ? t(lang, `serie.lead.${cleComic}`, { name: s.nom, licence: nomLicence, n: nombre(n), d0: mois(s.d0), d1: mois(s.d1) })
   : t(lang, unJour ? 'serie.lead.collJour' : 'serie.lead.collPeriode', { name: s.nom, licence: nomLicence, n: nombre(n), d0: jour(s.d0), d1: jour(s.d1) });
 
 const ORDRE_R = Object.keys(RARETE);
@@ -89,7 +91,7 @@ const titrePage = (() => {
   return s.nom;
 })();
 const desc = nu(comic
-  ? t(lang, 'serie.desc.comic', { name: s.nom, n: nombre(n), d0: mois(s.d0), d1: mois(s.d1), licence: nomLicence })
+  ? t(lang, `serie.desc.${cleComic}`, { name: s.nom, n: nombre(n), d0: mois(s.d0), d1: mois(s.d1), licence: nomLicence })
   : t(lang, unJour ? 'serie.desc.collJour' : 'serie.desc.collPeriode', { name: s.nom, n: nombre(n), d0: jour(s.d0), d1: jour(s.d1), licence: nomLicence })).slice(0, 158);
 
 // ── Les blocs : seulement s'ils disent quelque chose. ──
@@ -111,7 +113,13 @@ const chiffres = [
   ...(!unJour ? [{ v: comic ? mois(s.d1) : jour(s.d1), l: t(lang, 'serie.c.dernier') }] : []),
 ];
 
-const voisines = (await seriesDeLicence(s.licence)).filter((x) => x.slug !== s.slug);
+// Les 12 séries qui SUIVENT celle-ci dans la liste de la licence, en boucle
+// (24/12/2026) : chaque page reçoit ainsi autant de liens que les autres. Avant,
+// toutes les pages citaient les 12 mêmes : 59 pages sur 94 n'avaient que 2 liens.
+const VOISINES_MAX = 12;
+const memeLicence = await seriesDeLicence(s.licence);
+const rang = memeLicence.findIndex((x) => x.slug === s.slug);
+const voisines = [...memeLicence.slice(rang + 1), ...memeLicence.slice(0, Math.max(rang, 0))].slice(0, VOISINES_MAX);
 
 // L'ordre des blocs intermédiaires varie aussi (empreinte), le reste est fixe.
 const blocs = ['raretes', 'editions', 'ventes', 'annees'];
@@ -210,11 +218,8 @@ const ld = [
       <section>
         <h2>{t(lang, 'serie.h.licence', { licence: nomLicence })}</h2>
         <ul class="latest">
-          {voisines.slice(0, 12).map((v) => (
-            <li><a href={localize(lang, cheminSerie(v.slug))}>{v.nom}</a> <span class="muted">({v.type === 'comic'
-              ? t(lang, 'serie.index.comic', { n: nombre(v.nNumeros), d0: v.d0.slice(0, 4), d1: v.d1.slice(0, 4) })
-              : (v.d0 === v.d1 ? t(lang, 'serie.index.coll', { n: nombre(v.nObjets), d0: v.d0.slice(0, 4) })
-                : t(lang, 'serie.index.collPeriode', { n: nombre(v.nObjets), d0: v.d0.slice(0, 4), d1: v.d1.slice(0, 4) }))})</span></li>
+          {voisines.map((v) => (
+            <li><a href={localize(lang, cheminSerie(v.slug))}>{v.nom}</a> <span class="muted">({t(lang, cleResume(v), { n: nombre(v.type === 'comic' ? v.nNumeros : v.nObjets), d0: v.d0.slice(0, 4), d1: v.d1.slice(0, 4) })})</span></li>
           ))}
         </ul>
       </section>

@@ -44,6 +44,36 @@ const correspond = (row, r) =>
   (!r.titulaires || r.titulaires.has(norm(row.licensor)))
   && (!r.nom || r.nom.test(`${row.brand ?? ''} | ${row.series ?? ''}`));
 
+// ⭐ UNE SÉRIE COUPÉE EN PLUSIEURS NOMS (24/12/2026). VeVe range parfois les
+//    numéros d'un même comic sous deux noms : « Uncanny X-Men Vol. 6 » porte les
+//    numéros 1 à 20 de 2024, « Uncanny X-Men » les 21 à 23… Un numéro dont la
+//    série n'a PAS d'adresse gelée rejoint la série gelée qui a le même nom sans
+//    « Vol. n » ET la même année de titre (celle qui en porte le plus). Une série
+//    gelée ne perd jamais un numéro. Sans cela : des comptes faux, et des pages
+//    qui disparaissent quand VeVe change un nom (« Magik », 404 le 24/12).
+const nomSansVolume = (cle) => cle.replace(/\s+vol\. ?\d+$/, '');
+const anneeTitre = (row) => (String(row.name ?? '').match(/#[^()]*\((\d{4})\)/) || [])[1] || '';
+const estComic = (row) => String(row.kind ?? '').toLowerCase() === 'comic';
+
+export function rattachements(cat, gel) {
+  const par = new Map();
+  for (const row of cat) {
+    const cle = cleSerie(row.series);
+    const an = anneeTitre(row);
+    if (!estComic(row) || !gel[cle] || !an) continue;
+    const k = `${nomSansVolume(cle)}|${an}`;
+    const o = par.get(k) || {};
+    o[cle] = (o[cle] || 0) + 1;
+    par.set(k, o);
+  }
+  return (row) => {
+    const cle = cleSerie(row.series);
+    if (!cle || !estComic(row) || gel[cle]) return cle;
+    const o = par.get(`${nomSansVolume(cle)}|${anneeTitre(row)}`);
+    return o ? Object.entries(o).sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]))[0][0] : cle;
+  };
+}
+
 /** Petite empreinte stable (FNV-1a) : sert à varier l'ordre des phrases. */
 export function empreinte(s) {
   let h = 0x811c9dc5;
@@ -69,16 +99,17 @@ export function calculerSeries(cat, regles, marques, aujourdHui, gel = {}) {
   if (!regles || !Array.isArray(cat) || !cat.length) return [];
   const ordreLic = Object.keys(regles);
   const acc = new Map();
+  const serieDe = rattachements(cat, gel);
   for (const row of cat) {
     const d = dateIso(row.release_date);
     if (!d || d > aujourdHui) continue;
     const nom = norm(row.series);
     if (!nom) continue;
-    const cle = cleSerie(nom);
+    const cle = serieDe(row);
     const s = acc.get(cle) || {
-      cle, noms: {}, lignes: [], licences: {}, titulaires: {}, types: {},
+      cle, secours: nom, noms: {}, lignes: [], licences: {}, titulaires: {}, types: {},
     };
-    compter(s.noms, nom);
+    if (cle === cleSerie(nom)) compter(s.noms, nom); // un numéro rattaché ne renomme pas la série
     compter(s.titulaires, norm(row.licensor));
     compter(s.types, String(row.kind ?? '').toLowerCase() === 'comic' ? 'comic' : 'collectible');
     for (const lic of ordreLic) if (regles[lic].some((r) => correspond(row, r))) compter(s.licences, lic);
@@ -110,7 +141,7 @@ export function calculerSeries(cat, regles, marques, aujourdHui, gel = {}) {
     }
     const dates = lignes.map((r) => r._d).sort();
     const base = {
-      cle: s.cle, nom: majo(s.noms), licence, titulaire: majo(s.titulaires), type,
+      cle: s.cle, nom: majo(s.noms) || s.secours, licence, titulaire: majo(s.titulaires), type,
       d0: dates[0], d1: dates[dates.length - 1], nObjets: lignes.length, nDrops: drops.size,
       raretes, editions, methodes, annees, blind,
       tirageTotal: tirageConnu === lignes.length ? tirageTotal : null,
@@ -195,6 +226,13 @@ export async function seriesWiki() {
 
 export const cheminSerie = (slug) => `/series/${slug}/`;
 export const CHEMIN_INDEX_SERIES = '/series/';
+
+/** Le modèle de « 14 numéros · 2021 – 2025 » ; une seule année si début et fin tombent la même. */
+export const cleResume = (v) => {
+  const memeAn = v.d0.slice(0, 4) === v.d1.slice(0, 4);
+  return v.type === 'comic' ? (memeAn ? 'serie.index.comicAn' : 'serie.index.comic')
+    : (memeAn ? 'serie.index.coll' : 'serie.index.collPeriode');
+};
 
 /** Les séries d'une licence, plus récentes d'abord. */
 export async function seriesDeLicence(licence) {
